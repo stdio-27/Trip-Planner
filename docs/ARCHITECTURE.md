@@ -6,7 +6,9 @@ This document describes the approved final structure after Stage 6. The public A
 
 | Responsibility | Entry points |
 | --- | --- |
-| Step state and screens | src/App.jsx:7; src/features/{setup,options,itinerary}/ |
+| Step state and screens | src/App.jsx:13; src/features/{setup,options,itinerary}/ |
+| Editorial landing, navigation and footer | src/features/common/TravelLanding.jsx |
+| Progressive scroll reveals | src/features/common/Reveal.jsx:3 |
 | Trip lifecycle and private request refs | src/hooks/useTripPlanner.js:32 |
 | Dependency selection | server/composition.js:76 |
 | Planning and journey services | server/services/planning.js:4; server/services/journeys.js:4 |
@@ -77,4 +79,4 @@ Mocks preserve successful endpoint contracts where success is intended. Delibera
 
 The current code already uses a createApp factory, pure cost arithmetic, reusable validation and provider injection seams. Stage 3 separated countdown state into one hook shared by requests and lookups. Before that change, failed requests exposed no countdown and identical lookups fetched repeatedly. After it, useCooldown and the lookup cache implement those responsibilities with focused tests.
 
-The approved YAGNI cleanup removed an uncalled BudgetSummary and two unused choice exports. createApp shrank from 475 to 82 lines; provider selection now lives in composition.js and services receive dependencies. App owns step state while useTripPlanner owns trip/request lifecycle. ItineraryView receives days/currency and named actions instead of plan/dispatch. No strategy registry, context, memo or plugin system was justified. The largest file fell from 475 to 323 lines and the longest function from 446 to 276; dependency cycles remain zero. The full refactor adds 1,296 raw asset bytes (0.35%), so the strict no-growth target is not met. See CLEANUP_LOG.md, REFACTOR_PLAN.md and the per-stage measurements in REFACTOR_LOG.md.
+The approved YAGNI cleanup removed an uncalled BudgetSummary and two unused choice exports. createApp shrank from 475 to 82 lines; provider selection now lives in composition.js and services receive dependencies. App owns step state while useTripPlanner owns trip/request lifecycle. ItineraryView receives days/currency and named actions instead of plan/dispatch. No strategy registry, context, memo or plugin system was justified. At the Stage 6 measurement boundary, the largest file fell from 475 to 323 lines and the longest function from 446 to 276; dependency cycles remain zero. The full refactor adds 1,296 raw asset bytes (0.35%), so the strict no-growth target is not met. See CLEANUP_LOG.md, REFACTOR_PLAN.md and the per-stage measurements in REFACTOR_LOG.md.

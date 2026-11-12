@@ -1,6 +1,6 @@
 # Price sources and comparison verification
 
-Branch: `feature/price-compare`, created directly from `master` (`ff857a3`). `git merge-base --is-ancestor master HEAD` exited 0. Later work on `final/polish` (including Super Travel styling and deployment changes) is outside this branch; this feature preserves the master branch UI.
+Branch: `feature/price-compare`, created directly from `master` (`ff857a3`). `git merge-base --is-ancestor master HEAD` exited 0. This was the initial feature baseline. Super Travel styling from `87ee462` has now been integrated on this branch while retaining the price comparison controls; unrelated deployment changes remain outside this integration. See `docs/SUPER_TRAVEL_UI.md` for the integration checks.
 
 ## Architecture (8 lines)
 

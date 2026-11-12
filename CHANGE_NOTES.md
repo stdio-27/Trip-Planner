@@ -272,3 +272,17 @@ The data sources document identifies comparison pages as outbound links, with no
 The verification report lists every provider, confirms that none is prefilled, and records the documentation limits.
 The report preserves browser evidence, unverified remote and accessibility checks, and five fragile implementation areas.
 Validation: 294 tests in 31 files passed; typecheck and build exited 0 (artifacts/stage1/price-docs-checks.json).
+
+## Super Travel — visual redesign
+The landing page now uses geometric League Spartan typography, muted rose and warm off-white surfaces.
+A fixed glass navigation, oversized hero, three-column approach and staggered photo gallery replace the sketch theme.
+The existing planner, choices, budget, itinerary and packing controls share the new visual language.
+Scroll reveals respect reduced motion and keyboard focus, and local photos include source credits.
+Functional tests and responsive browser observations are recorded in SUPER_TRAVEL_UI.md.
+
+## Super Travel and price comparison integration
+The Super Travel design is now present on the active price comparison branch.
+The rose palette, local League Spartan fonts, photographs and editorial sections replace the Buzz landing page.
+Price sources, comparison links, manual inputs, original-estimate resets and confidence counts are preserved.
+Desktop and 360/390px browser checks confirmed the new design and keyboard reset without horizontal overflow.
+Validation: 295 tests passed; typecheck and build passed, with evidence in super-travel-price-integration-checks.json.

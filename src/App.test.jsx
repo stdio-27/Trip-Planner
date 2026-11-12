@@ -365,3 +365,11 @@ it("tracks selected verified stays, local prices and tier-specific fares without
   expect(summary.textContent).toContain("not live data from this app");
   expect(summary.textContent).toBe(originalSummary);
 });
+
+it("focuses the journey heading before asynchronously loaded route cards", async () => {
+  await setup();
+  await options();
+  await waitFor(() => expect(document.activeElement).toBe(
+    screen.getByRole("heading", { name: "Getting there", exact: true }),
+  ));
+});

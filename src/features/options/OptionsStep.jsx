@@ -39,6 +39,7 @@ export function OptionsStep({
         </button>
         {stale && <p role="alert">Trip details changed. Regenerate options</p>}
         <JourneyStep
+          headingRef={step === 2 ? stepHeading : undefined}
           trip={trip}
           journeys={
             journeys.status === "loading" || journeys.status === "error"
@@ -69,7 +70,6 @@ export function OptionsStep({
           }
         />
         <OptionsPicker
-          headingRef={step === 2 ? stepHeading : undefined}
           options={options}
           estimates={optionEstimates}
           setOptions={setOptions}

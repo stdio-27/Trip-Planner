@@ -19,7 +19,7 @@ export function SetupStep({
       )}
       {step === 1 && (
         <aside className="form-panel">
-          <div className="section-eyebrow">YOUR NEXT ADVENTURE</div>
+          <div className="section-eyebrow">YOUR NEXT CHAPTER</div>
           <h2 ref={stepHeading} tabIndex={-1}>
             Plan a trip
           </h2>

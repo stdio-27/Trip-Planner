@@ -22,6 +22,7 @@ const evidence = ({ level, dataYear }) =>
   labels[level] + (dataYear ? " · " + dataYear : "");
 
 export function JourneyStep({
+  headingRef = undefined,
   trip,
   journeys,
   fares,
@@ -57,7 +58,9 @@ export function JourneyStep({
   }
   return (
     <section className="journey-picker" aria-label="Journey options">
-      <h2>Getting there</h2>
+      <h2 ref={headingRef} tabIndex={-1}>
+        Getting there
+      </h2>
       <p>
         Timetable data is from {years.length ? years.join(", ") : "2016"}; fares
         are AI estimates; verify on the official site.

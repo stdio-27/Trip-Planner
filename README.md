@@ -1,6 +1,6 @@
-# Trip Planner
+# Super Travel · Trip Planner
 
-An India trip planner built with React and Express. Choose places and transport hubs, compare journeys from bundled transport snapshots, edit fare/stay/local/meal estimates, then generate an itinerary with Gemini. Each journey explains its evidence and buffers, and every fare remains an estimate.
+An India trip planner built with React and Express, presented through the Super Travel editorial design system. Choose places and transport hubs, compare journeys from bundled transport snapshots, edit fare/stay/local/meal estimates, then generate an itinerary with Gemini. Each journey explains its evidence and buffers, and every fare remains an estimate.
 
 ## Quick start
 
@@ -29,6 +29,10 @@ npm start
 The example model is `gemini-flash-lite-latest`. Latest aliases can change behavior over time. Express warns when live generation has no key. Keep the key in the server environment and keep .env ignored.
 
 Vite defaults to port 5173 and proxies API requests to Express on 8787. Change PORT and VITE_DEV_PORT if needed, then restart both processes and reload the browser. Vite may choose another available port.
+
+## Super Travel interface
+
+The interface uses locally served League Spartan, warm off-white/charcoal surfaces and dusty rose accents. A fixed glass navigation leads to the existing planner, with a photographic hero, three-column approach section and staggered destination inspiration. Hover and keyboard focus reveal photo colour. Scroll reveals respect reduced-motion preferences and keep content visible when IntersectionObserver is unavailable. Photos are inspiration rather than predefined packages; gallery links take you to the planner. [Visual verification](docs/SUPER_TRAVEL_UI.md) · [Photo and font credits](docs/DATA_SOURCES.md)
 
 ## Features
 

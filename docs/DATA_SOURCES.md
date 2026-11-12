@@ -48,3 +48,18 @@ These providers are outbound search links only; no content or price dataset from
 | Uber | Cab search | No | None; generic public search entry point only |
 
 No documented public consumer prefill format was established in this review. Developer search results for [Booking Demand accommodations](https://developers.booking.com/demand/docs/accommodations/search-examples) and [Skyscanner FAQs](https://developers.skyscanner.net/docs/faqs) concern API/partner flows, not a public handcrafted consumer-search contract used here. Those API flows were not adopted. No remote booking landing page was opened or validated. Generic links deliberately ignore both raw and URL-encoded names rather than relying on undocumented query parameters. Exact addresses and offline URL tests are in `src/lib/compareLinks.js` and `src/lib/compareLinks.test.js`.
+
+## Super Travel presentation photographs
+
+These locally served, optimized WebP assets are inspiration imagery only, not route, fare or availability data. Each source page identifies the photograph as free under the [Unsplash License](https://unsplash.com/license).
+
+| Local asset | Photographer | Original photograph |
+| --- | --- | --- |
+| public/images/agra.webp | Julian Yu | [Taj Mahal, Agra](https://unsplash.com/photos/photo-of-taj-mahal-_WuPjE-MPHo) |
+| public/images/kerala.webp | Jayanth Muppaneni | [Kerala backwaters](https://unsplash.com/photos/houseboat-on-palm-lined-kerala-backwaters-GfSRwUeGcc0) |
+| public/images/ladakh.webp | Vivek | [Pangong Lake](https://unsplash.com/photos/a-large-body-of-water-surrounded-by-mountains-MEaPZmSKyws) |
+| public/images/jaipur.webp | Dewang Gupta | [Hawa Mahal, Jaipur](https://unsplash.com/photos/intricate-facade-of-hawa-mahal-in-jaipur-india-AP-b1xyQwSo) |
+
+The images are grayscale through CSS by default; hover or keyboard focus reveals their original colour. They are downloaded at 1100px width and served locally rather than depending on third-party image requests at runtime.
+
+League Spartan is self-hosted from the Google Fonts distribution, with Latin, Latin Extended (including currency glyphs), and Vietnamese subsets. Its SIL Open Font License 1.1 is included at public/fonts/OFL.txt. Source: [Google Fonts League Spartan](https://fonts.google.com/specimen/League+Spartan) and [official font license](https://github.com/google/fonts/blob/main/ofl/leaguespartan/OFL.txt).
