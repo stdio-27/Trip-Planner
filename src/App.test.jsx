@@ -160,7 +160,7 @@ it("updates totals for choices, editable estimates and presets without an AI cal
   expect(summary.textContent).not.toBe(before);
   const premium = summary.textContent;
   fireEvent.change(
-    screen.getByLabelText("Edit premium stay pricePerRoomPerNight"),
+    screen.getByLabelText("Price you found (premium stay Per room per night; INR)"),
     { target: { value: "10000" } },
   );
   expect(summary.textContent).not.toBe(premium);
@@ -331,4 +331,37 @@ it("keeps focus on the itinerary heading after the loading view disappears",asyn
  await options();
  await build();
  await waitFor(()=>expect(document.activeElement).toBe(screen.getByRole("heading",{name:"Kyoto",exact:true})));
+});
+
+it("tracks selected verified stays, local prices and tier-specific fares without new API calls", async () => {
+  await setup();
+  await options();
+  await screen.findByText(/^₹100\.00 per traveler/);
+  const summary = screen.getByRole("region", { name: "Trip cost summary" });
+  expect(summary.textContent).toContain("0 of 3 prices verified");
+  const originalSummary = summary.textContent;
+  const stay = screen.getByRole("spinbutton", { name: /Price you found \(mid stay/ });
+  fireEvent.change(stay, { target: { value: "1250" } });
+  expect(summary.textContent).toContain("1 of 3 prices verified");
+  const local = screen.getByRole("spinbutton", { name: /Price you found \(Shared cab/ });
+  fireEvent.change(local, { target: { value: "0" } });
+  expect(summary.textContent).toContain("2 of 3 prices verified");
+  // Expand the selected route before interacting with its fare editor.
+  const route = screen.getByRole("radio", { name: /Train New Delhi/ }).closest("article");
+  route.querySelector("details").open = true;
+  const fare = route.querySelector('input[type="number"]');
+  fireEvent.change(fare, { target: { value: "80" } });
+  expect(summary.textContent).toContain("3 of 3 prices verified");
+  fireEvent.change(screen.getByLabelText("Fare tier"), { target: { value: "basic" } });
+  expect(summary.textContent).toContain("2 of 3 prices verified");
+  fireEvent.change(screen.getByLabelText("Fare tier"), { target: { value: "standard" } });
+  expect(summary.textContent).toContain("3 of 3 prices verified");
+  fireEvent.change(stay, { target: { value: "" } });
+  expect(summary.textContent).toContain("2 of 3 prices verified");
+  fireEvent.click(screen.getByRole("button", { name: "Reset price for Shared cab Daily local transport" }));
+  expect(summary.textContent).toContain("1 of 3 prices verified");
+  fireEvent.click(screen.getByRole("button", { name: /Reset price for Train, leg 1, standard/ }));
+  expect(summary.textContent).toContain("0 of 3 prices verified");
+  expect(summary.textContent).toContain("not live data from this app");
+  expect(summary.textContent).toBe(originalSummary);
 });

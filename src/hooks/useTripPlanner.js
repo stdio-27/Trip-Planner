@@ -177,6 +177,7 @@ export function useTripPlanner(step, setStep) {
       retryOptions,
     },
     optionsStep: {
+      optionEstimates: optionsCall.plan,
       buildPlan,
       choice,
       contingencyOn,

@@ -10,6 +10,7 @@ export function OptionsStep({
   journeyNotice,
   journeys,
   options,
+  optionEstimates,
   planRetryAfter,
   route,
   selected,
@@ -70,6 +71,7 @@ export function OptionsStep({
         <OptionsPicker
           headingRef={step === 2 ? stepHeading : undefined}
           options={options}
+          estimates={optionEstimates}
           setOptions={setOptions}
           selected={selected}
           setSelected={setSelected}

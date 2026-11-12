@@ -1,4 +1,7 @@
-import { priceAmount, verifiedPrice } from "../../../shared/prices.js";
+import { PriceEditor } from "../../components/PriceEditor.jsx";
+import { ComparePrices } from "../../components/ComparePrices.jsx";
+import { journeyCompareLinks } from "../../lib/compareLinks.js";
+import { selectedFare } from "../../../shared/prices.js";
 import { fareTiers } from "../../../shared/journeys.js";
 import { formatMoney, journeyLegCosts } from "../../lib/costs.js";
 
@@ -45,16 +48,12 @@ export function JourneyStep({
     ),
   ];
   function editFare(leg, value) {
-    setChoice((current) => ({
-      ...current,
-      edits: {
-        ...current.edits,
-        [leg.id + ":" + tier]:
-          value === "" || value === undefined
-            ? value
-            : verifiedPrice(Number(value), new Date().toISOString()),
-      },
-    }));
+    setChoice((current) => {
+      const edits = { ...current.edits };
+      if (value === null) delete edits[leg.id + ":" + tier];
+      else edits[leg.id + ":" + tier] = value;
+      return { ...current, edits };
+    });
   }
   return (
     <section className="journey-picker" aria-label="Journey options">
@@ -205,7 +204,7 @@ export function JourneyStep({
                       <ol className="journey-legs">
                         {route.legs.map((leg, index) => {
                           const fare = fares.plan?.fares?.[leg.id];
-                          const edited = edits[leg.id + ":" + tier];
+                          const price = selectedFare(fare, tier, edits[leg.id + ":" + tier]);
                           const pricing =
                             fare?.pricing ??
                             (leg.mode === "cab" ? "perVehicle" : "perPerson");
@@ -223,7 +222,7 @@ export function JourneyStep({
                               <p>
                                 {evidence(leg.availability)}. {leg.note}
                               </p>
-                              {fare?.flags?.length > 0 && (
+                              {price?.source !== "user-verified" && fare?.flags?.length > 0 && (
                                 <p role="status" className="fare-warning">
                                   Check this estimate
                                 </p>
@@ -232,46 +231,15 @@ export function JourneyStep({
                                 <a
                                   href={leg.availability.checkUrl}
                                   target="_blank"
-                                  rel="noopener noreferrer"
+                                  rel="noopener noreferrer nofollow"
                                 >
                                   Check live availability
                                 </a>
                               )}
-                              <label className="estimate-field">
-                                Edit leg {index + 1} fare ({trip.currency} per{" "}
-                                {pricing === "perVehicle"
-                                  ? "vehicle"
-                                  : "traveler"}
-                                , one way)
-                                <input
-                                  type="number"
-                                  min="0"
-                                  max="1000000000"
-                                  step="any"
-                                  value={
-                                    edited === ""
-                                      ? ""
-                                      : edited != null
-                                        ? priceAmount(edited)
-                                        : fare?.[tier] != null
-                                          ? priceAmount(fare[tier])
-                                          : ""
-                                  }
-                                  onChange={(event) => {
-                                    const value = event.target.value;
-                                    if (
-                                      !value ||
-                                      (Number.isFinite(Number(value)) &&
-                                        Number(value) >= 0 &&
-                                        Number(value) <= 1e9)
-                                    )
-                                      editFare(leg, value);
-                                  }}
-                                  onBlur={() => {
-                                    if (edited === "") editFare(leg, undefined);
-                                  }}
-                                />
-                              </label>
+                              <ComparePrices links={journeyCompareLinks(leg.mode)} label={`${route.label}, leg ${index + 1}: ${leg.from.name} to ${leg.to.name}`} />
+                              <PriceEditor key={`${leg.id}:${tier}`} price={price} currency={trip.currency}
+                                label={`${route.label}, leg ${index + 1}, ${tier}, per ${pricing === "perVehicle" ? "vehicle" : "traveler"}, one way`}
+                                onChange={(value) => editFare(leg, value)} />
                             </li>
                           );
                         })}

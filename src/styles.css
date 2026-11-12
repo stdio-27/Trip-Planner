@@ -1142,3 +1142,17 @@ label:has(input[type="checkbox"]), label:has(input[type="radio"]) {
   gap: .5rem;
   min-height: 44px;
 }
+
+/* Price provenance and external comparison tools. */
+.price-editor, .compare-prices { margin-block: 1rem; min-width: 0; }
+.price-current { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.price-badge { font-size: .78rem; border: 1px solid currentColor; border-radius: .3rem; padding: .2rem .45rem; }
+.price-badge.verified { background: #d9f1dc; color: #183d22; }
+.price-editor label, .price-editor small { display: block; }
+.price-entry { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin-block: .4rem; }
+.price-entry input { width: 10rem; max-width: 100%; min-height: 44px; }
+.price-entry button { min-height: 44px; }
+.price-editor [aria-invalid="true"] { outline: 2px solid #a82020; }
+.compare-prices ul { display: flex; flex-wrap: wrap; gap: .4rem 1rem; list-style: none; padding: 0; margin: .3rem 0; }
+.compare-prices a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
+.price-confidence-note { font-size: .9rem; }

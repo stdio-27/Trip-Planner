@@ -258,3 +258,10 @@ No documented public prefill contract was established, so every link deliberatel
 No booking site is called, scraped, or given affiliate identifiers by these builders.
 Tests cover every builder, independent returned objects, and raw and URL-encoded Unicode input isolation.
 Validation: 290 tests passed; typecheck and build passed (artifacts/stage1/price-links-checks.json).
+
+Price entry UI — Task 3
+Journey legs, stays and local transport show AI or traveler verification badges and labeled numeric inputs.
+A valid edit updates costs; clearing or Reset restores the original estimate, and negative or excessive amounts are rejected.
+Each journey leg and stay has isolated-tab comparison links and the requested price-change reminder.
+The selected-price count explains self-reported verification; browser checks covered keyboard reset, 360/390px layouts and demo itinerary completion.
+Validation: 294 tests passed including entry, reset, tier isolation and axe checks; typecheck and build passed (price-ui-final-checks.json).

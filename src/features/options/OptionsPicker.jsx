@@ -1,4 +1,7 @@
-import { priceAmount, verifiedPrice } from "../../../shared/prices.js";
+import { PriceEditor } from "../../components/PriceEditor.jsx";
+import { ComparePrices } from "../../components/ComparePrices.jsx";
+import { stayCompareLinks } from "../../lib/compareLinks.js";
+import { priceConfidence, resetPrice, selectedFare } from "../../../shared/prices.js";
 import { PRESETS } from "../../../shared/schemas.js";
 import { groups, priceFields } from "../../../shared/optionsSchema.js";
 import {
@@ -9,6 +12,7 @@ import {
 export function OptionsPicker({
   headingRef = undefined,
   options,
+  estimates = options,
   setOptions,
   selected,
   setSelected,
@@ -21,12 +25,12 @@ export function OptionsPicker({
   };
   const labels = ["Where to stay", "Getting around", "Food style"];
   function edit(key, id, field, value) {
-    if (
+    if (key === "foodOptions" && (
       value === "" ||
       !Number.isFinite(Number(value)) ||
       Number(value) < 0 ||
       Number(value) > 1e9
-    )
+    ))
       return;
     setOptions((current) => ({
       ...current,
@@ -37,7 +41,7 @@ export function OptionsPicker({
               [field]:
                 key === "foodOptions"
                   ? Number(value)
-                  : verifiedPrice(Number(value), new Date().toISOString()),
+                  : value,
             }
           : item,
       ),
@@ -116,38 +120,27 @@ export function OptionsPicker({
                   </p>
                 )}
                 {item.area && <p>Area: {item.area}</p>}
-                {priceFields[key].map((field) => (
+                {key === "stayOptions" && <ComparePrices links={stayCompareLinks()} label={item.label} />}
+                {priceFields[key].map((field) => key !== "foodOptions" ? (
+                  <div key={field}>
+                    <p>{priceLabels[field]}</p>
+                    <PriceEditor price={item[field]} currency={options.currency} label={`${item.label} ${priceLabels[field]}`}
+                      onChange={(value) => {
+                        const original = estimates[key].find((estimate) => estimate.id === item.id)?.[field];
+                        if (value !== null || original != null) edit(key, item.id, field, value ?? resetPrice(original));
+                      }} />
+                  </div>
+                ) : (
                   <label className="estimate-field" key={field}>
-                    {priceLabels[field]}
-                    <strong>
-                      {formatMoney(item[field], options.currency)}
-                    </strong>
+                    {priceLabels[field]}<strong>{formatMoney(item[field], options.currency)}</strong>
                     <span>Edit estimate</span>
-                    <input
-                      aria-label={`Edit ${item.label} ${field}`}
-                      type="number"
-                      min="0"
-                      max="1000000000"
-                      step="any"
-                      value={
-                        key === "foodOptions"
-                          ? item[field]
-                          : priceAmount(item[field])
-                      }
-                      onChange={(e) => {
-                        const valid =
-                          e.target.value !== "" &&
-                          Number(e.target.value) >= 0 &&
-                          Number(e.target.value) <= 1e9;
-                        e.target.setCustomValidity(
-                          valid
-                            ? ""
-                            : "Enter a non-negative estimate up to 1,000,000,000.",
-                        );
+                    <input aria-label={`Edit ${item.label} ${field}`} type="number" min="0" max="1000000000" step="any"
+                      value={item[field]} onChange={(e) => {
+                        const valid = e.target.value !== "" && Number(e.target.value) >= 0 && Number(e.target.value) <= 1e9;
+                        e.target.setCustomValidity(valid ? "" : "Enter a non-negative estimate up to 1,000,000,000.");
                         e.target.setAttribute("aria-invalid", String(!valid));
                         edit(key, item.id, field, e.target.value);
-                      }}
-                    />
+                      }} />
                   </label>
                 ))}
               </div>
@@ -182,6 +175,12 @@ export function CostPanel({
     journey,
   };
   const cost = computeCostBreakdown({ ...args, selections });
+  const legIds = [...new Set(journey?.route?.legs.map((leg) => leg.id) ?? [])];
+  const confidence = priceConfidence([
+    ...legIds.map((id) => selectedFare(journey?.fares?.[id], journey?.tier, journey?.edits?.[id + ":" + journey?.tier])),
+    ...(trip.days > 1 ? [selections.stayOptions?.pricePerRoomPerNight] : []),
+    ...(trip.days > 0 ? [selections.localTransportOptions?.pricePerDay] : []),
+  ]);
   // Costs are additive across independent groups; each group can be minimized separately.
   const range = ["Cheapest combo", "Comfort"].map((p) => {
     const ids = presetSelections(options, p, args);
@@ -199,6 +198,8 @@ export function CostPanel({
       aria-live="polite"
     >
       <h3>Your combination</h3>
+      <p><strong>{confidence.verified} of {confidence.total} prices verified</strong></p>
+      <p className="price-confidence-note">For selected journey legs, overnight stay, and local transport. Verified prices are amounts you found yourself, not live data from this app.</p>
       <dl>
         {[
           "travel",
