@@ -28,3 +28,23 @@ See [DATA_QA.md](DATA_QA.md) for the measured counts and isolated junctions. Rev
 ## Phase 3 geocoding
 
 [Open-Meteo Geocoding](https://open-meteo.com/en/docs/geocoding-api) was checked on 11 November 2026. The hosted free endpoint is for non-commercial use. Location data comes from [GeoNames](https://www.geonames.org/export/), licensed CC BY 4.0. The server requests up to ten Indian matches, caches successful responses for up to 24 hours, and maps state names to bundled LGD codes. State filtering happens after the provider limit, so a local match can be absent from the returned candidates. District names come from provider admin2 labels and may differ from LGD spellings.
+
+## Traveler-entered prices and external comparison pages
+
+Fare tiers, stay prices and local transport prices use `{ amount, source, verifiedAt? }`. Model/demo amounts are `ai-estimate`; legacy numbers or records without a source default to that source. The existing Gemini response boundary forces generated amounts to AI estimates even if the model claims verification. Manual edits are `user-verified`; the timestamp records entry time, not a provider quote timestamp. These are self-reported values, not independently verified or live data. Food/activity estimates keep their existing numeric contracts.
+
+Prices change often. Check the site, then enter the price you find.
+
+These providers are outbound search links only; no content or price dataset from them is incorporated, fetched or scraped by this feature. No API, affiliate identifier, payment flow or additional service is introduced. Source license: **not applicable to outbound links**; this feature does not acquire or redistribute provider data. Traveler-entered values have no third-party dataset license asserted by the app.
+
+| Provider | Use | Prefilled | URL-format documentation relied upon |
+| --- | --- | --- | --- |
+| IRCTC | Train search | No | None; generic public search entry point only |
+| Google Flights | Flight search | No | None; generic public search entry point only |
+| Skyscanner | Flight search | No | None; generic public search entry point only |
+| redBus | Bus search | No | None; generic public search entry point only |
+| Booking.com | Stay search | No | None; generic public search entry point only |
+| Hotels.com | Stay search | No | None; generic public search entry point only |
+| Uber | Cab search | No | None; generic public search entry point only |
+
+No documented public consumer prefill format was established in this review. Developer search results for [Booking Demand accommodations](https://developers.booking.com/demand/docs/accommodations/search-examples) and [Skyscanner FAQs](https://developers.skyscanner.net/docs/faqs) concern API/partner flows, not a public handcrafted consumer-search contract used here. Those API flows were not adopted. No remote booking landing page was opened or validated. Generic links deliberately ignore both raw and URL-encoded names rather than relying on undocumented query parameters. Exact addresses and offline URL tests are in `src/lib/compareLinks.js` and `src/lib/compareLinks.test.js`.

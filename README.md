@@ -163,3 +163,15 @@ An earlier README credited Google Antigravity for review and QA. **[USER CONFIRM
 ## Time spent
 
 **[USER TO FILL — actual time spent. No hours have been invented.]**
+
+## Price sources and comparison links
+
+Fares (per tier), stay rates, and daily local transport rates carry `{ amount, source, verifiedAt? }`. Legacy numeric or source-less saved/demo prices load as `ai-estimate`. The model cannot mark its own output as `user-verified`. Food and activity estimates retain their existing numeric model.
+
+Use **Compare prices** to open a provider in a separate tab, then enter **Price you found**. Prices change often. Check the site, then enter the price you find. Enter an amount in the displayed currency and unit: fares are one-way per traveler/vehicle, stays are per room per night, and local transport uses its displayed daily basis. This app does not convert a price copied from another currency or booking total.
+
+An entered amount from 0 to 1,000,000,000 becomes **Verified by you**, with a timestamp. This means the traveler supplied it; the app has not checked the site, quote, availability, taxes, or booking conditions. Clear the input or use **Reset** to restore the retained original AI estimate. Overrides remain in the current planning session; refreshing or generating new options does not persist them.
+
+The cost panel counts selected journey legs at the selected tier, the selected stay when there are overnight nights, and selected local transport. Missing fares count as unverified. Unselected options, food, activities, additional travelers, and return-trip multipliers do not add to this count. A count of fully verified prices is not a guarantee that the entire budget is verified.
+
+Comparison uses public search pages for IRCTC, Google Flights, Skyscanner, redBus, Booking.com, Hotels.com, and Uber for cab legs. All are generic, without prefilled trip parameters or affiliate IDs: a documented public prefill contract has not been established for these implementations. There is no booking API integration, scraping, automatic price lookup, or live-price promise. Remote landing pages and availability were deliberately not tested. See [price comparison verification](docs/PRICE_COMPARE.md) and [data sources](docs/DATA_SOURCES.md).

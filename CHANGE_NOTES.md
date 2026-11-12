@@ -265,3 +265,10 @@ A valid edit updates costs; clearing or Reset restores the original estimate, an
 Each journey leg and stay has isolated-tab comparison links and the requested price-change reminder.
 The selected-price count explains self-reported verification; browser checks covered keyboard reset, 360/390px layouts and demo itinerary completion.
 Validation: 294 tests passed including entry, reset, tier isolation and axe checks; typecheck and build passed (price-ui-final-checks.json).
+
+Price limitations and sources — Task 4
+The README explains self-reported prices, units, session-only edits, reset behavior, and the exact verification count scope.
+The data sources document identifies comparison pages as outbound links, with no fetched dataset or affiliate identifiers.
+The verification report lists every provider, confirms that none is prefilled, and records the documentation limits.
+The report preserves browser evidence, unverified remote and accessibility checks, and five fragile implementation areas.
+Validation: 294 tests in 31 files passed; typecheck and build exited 0 (artifacts/stage1/price-docs-checks.json).
