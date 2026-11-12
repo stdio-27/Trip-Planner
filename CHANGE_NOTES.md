@@ -251,3 +251,10 @@ Legacy numeric prices become AI estimates, and provider output cannot claim trav
 Edited amounts carry traveler verification while the original estimates remain available for reset.
 Cost arithmetic reads the amount and confidence counts include missing selected prices.
 Validation: 284 tests passed; typecheck and production build passed (artifacts/stage1/price-model-checks.json).
+
+Compare links — Task 2
+Train, flight, bus, cab, and stay builders return public search entry points.
+No documented public prefill contract was established, so every link deliberately omits query parameters.
+No booking site is called, scraped, or given affiliate identifiers by these builders.
+Tests cover every builder, independent returned objects, and raw and URL-encoded Unicode input isolation.
+Validation: 290 tests passed; typecheck and build passed (artifacts/stage1/price-links-checks.json).
