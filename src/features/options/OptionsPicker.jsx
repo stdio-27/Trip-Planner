@@ -1,3 +1,4 @@
+import { priceAmount, verifiedPrice } from "../../../shared/prices.js";
 import { PRESETS } from "../../../shared/schemas.js";
 import { groups, priceFields } from "../../../shared/optionsSchema.js";
 import {
@@ -30,7 +31,15 @@ export function OptionsPicker({
     setOptions((current) => ({
       ...current,
       [key]: current[key].map((item) =>
-        item.id === id ? { ...item, [field]: Number(value) } : item,
+        item.id === id
+          ? {
+              ...item,
+              [field]:
+                key === "foodOptions"
+                  ? Number(value)
+                  : verifiedPrice(Number(value), new Date().toISOString()),
+            }
+          : item,
       ),
     }));
   }
@@ -120,7 +129,11 @@ export function OptionsPicker({
                       min="0"
                       max="1000000000"
                       step="any"
-                      value={item[field]}
+                      value={
+                        key === "foodOptions"
+                          ? item[field]
+                          : priceAmount(item[field])
+                      }
                       onChange={(e) => {
                         const valid =
                           e.target.value !== "" &&

@@ -18,7 +18,7 @@ it("salvages invalid cards and normalizes negative/nonfinite prices", () => {
   const parsed = parseOptions(raw);
   expect(parsed.success).toBe(true);
   expect(parsed.data.stayOptions).toHaveLength(2);
-  expect(parsed.data.stayOptions.map((x) => x.pricePerRoomPerNight)).toEqual([
+  expect(parsed.data.stayOptions.map((x) => x.pricePerRoomPerNight.amount)).toEqual([
     0, 0,
   ]);
   expect(parsed.data.stayOptions[0].id).toBeTruthy();

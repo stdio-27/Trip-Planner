@@ -1,15 +1,27 @@
 import { z } from "zod";
-import {
-  TIERS,
-  STAY_TYPES,
-  LOCAL_PRICINGS,
-} from "./choices.js";
+import { priceSchema, aiPrice } from "./prices.js";
+import { TIERS, STAY_TYPES, LOCAL_PRICINGS } from "./choices.js";
 const price = z
   .unknown()
   .default(0)
   .transform((v) => {
     const n = typeof v === "number" || typeof v === "string" ? Number(v) : NaN;
     return Number.isFinite(n) && n >= 0 && n <= 1e9 ? n : 0;
+  });
+const sourcedPrice = z
+  .unknown()
+  .default(0)
+  .transform((value, ctx) => {
+    if (value !== null && typeof value === "object") {
+      const parsed = priceSchema.safeParse(value);
+      if (parsed.success) return parsed.data;
+      ctx.addIssue({
+        code: "custom",
+        message: "Invalid price source or amount.",
+      });
+      return z.NEVER;
+    }
+    return aiPrice(price.parse(value));
   });
 const text = z.string().trim().max(1000);
 const base = { label: text.min(1), notes: text.default("") };
@@ -19,12 +31,12 @@ export const optionSchemas = {
     tier: z.enum(TIERS).catch("mid"),
     type: z.enum(STAY_TYPES).catch("other"),
     area: text.default(""),
-    pricePerRoomPerNight: price,
+    pricePerRoomPerNight: sourcedPrice,
   }),
   localTransportOptions: z.object({
     ...base,
     pricing: z.enum(LOCAL_PRICINGS).catch("perPerson"),
-    pricePerDay: price,
+    pricePerDay: sourcedPrice,
   }),
   foodOptions: z.object({
     ...base,
@@ -59,14 +71,18 @@ export const priceFields = {
   localTransportOptions: ["pricePerDay"],
   foodOptions: ["dailyPerPerson"],
 };
-export function parseOptions(raw) {
+export function parseOptions(raw, { aiGenerated = false } = {}) {
   const result = schema.safeParse(raw);
   if (!result.success) return result;
   const data = result.data;
   for (const key of groups) {
     data[key] = data[key].flatMap((value) => {
       const item = optionSchemas[key].safeParse(value);
-      return item.success ? [{ ...item.data, id: crypto.randomUUID() }] : [];
+      if (!item.success) return [];
+      if (aiGenerated && key !== "foodOptions")
+        for (const field of priceFields[key])
+          item.data[field] = aiPrice(item.data[field]);
+      return [{ ...item.data, id: crypto.randomUUID() }];
     });
     if (!data[key].length)
       data[key] = [

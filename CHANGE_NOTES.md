@@ -244,3 +244,10 @@ The submission tag identifies the final local commit without pushing it.
 The report preserves provider failures, bundle growth, timing variance and remote limits.
 The checklist explains the remaining phone, GitHub, recording and authorship work.
 No additional features were added during the freeze.
+
+Price model — Task 1
+Fares, stays, and local transport now store an amount and its source.
+Legacy numeric prices become AI estimates, and provider output cannot claim traveler verification.
+Edited amounts carry traveler verification while the original estimates remain available for reset.
+Cost arithmetic reads the amount and confidence counts include missing selected prices.
+Validation: 284 tests passed; typecheck and production build passed (artifacts/stage1/price-model-checks.json).

@@ -1,3 +1,4 @@
+import { aiPrice } from "../../shared/prices.js";
 import { fareSchema } from "../../shared/journeys.js";
 import { extractJson } from "../extractJson.js";
 
@@ -9,7 +10,10 @@ export function normalizeFares(value, legIds) {
       parsed.basic,
       parsed.standard,
       parsed.premium,
-    ].sort((a, b) => a - b);
+    ]
+      .map(aiPrice)
+      .sort((a, b) => a.amount - b.amount);
+    if (basic.amount <= 0) throw Error("AI fares must be positive");
     result[id] = { basic, standard, premium, pricing: parsed.pricing };
   }
   return result;
@@ -37,9 +41,9 @@ export function demoFares(legs) {
       return [
         item.id,
         {
-          basic,
-          standard: Math.ceil(basic * 1.4),
-          premium: Math.ceil(basic * 2),
+          basic: aiPrice(basic),
+          standard: aiPrice(Math.ceil(basic * 1.4)),
+          premium: aiPrice(Math.ceil(basic * 2)),
           pricing: item.mode === "cab" ? "perVehicle" : "perPerson",
         },
       ];

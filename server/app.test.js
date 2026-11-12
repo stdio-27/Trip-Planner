@@ -263,7 +263,7 @@ it.each(["demo", "fares-bad-json", "fares-fail", "journeys-empty"])("handles jou
   }
   if (mockMode === "demo") {
     for (const leg of body.journeys.flatMap(journey => journey.legs)) {
-      expect(body.fares[leg.id].basic).toBeGreaterThan(0);
+      expect(body.fares[leg.id].basic.amount).toBeGreaterThan(0);
     }
   } else {
     expect(body.fares).toBeNull();

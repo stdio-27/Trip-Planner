@@ -89,12 +89,17 @@ it("characterizes every successful demo API response at the HTTP boundary", asyn
   expect(parseJourneys(await post("journeys/structure", input)).success).toBe(
     true,
   );
-  expect(parseFares(await post("journeys/fares", input)).success).toBe(true);
+  const priced = await post("journeys/fares", input);
+  expect(parseFares(priced).success).toBe(true);
+  for (const fare of Object.values(priced.fares)) for (const tier of ["basic","standard","premium"]) expect(fare[tier]).toMatchObject({amount:expect.any(Number),source:"ai-estimate"});
   const combined = await post("journeys", input);
   expect(parseJourneys(combined).success && parseFares(combined).success).toBe(
     true,
   );
-  expect(parseOptions(await post("options", trip)).success).toBe(true);
+  const choices = await post("options", trip);
+  expect(parseOptions(choices).success).toBe(true);
+  expect(choices.stayOptions[0].pricePerRoomPerNight).toMatchObject({amount:expect.any(Number),source:"ai-estimate"});
+  expect(choices.localTransportOptions[0].pricePerDay).toMatchObject({amount:expect.any(Number),source:"ai-estimate"});
   expect(validateGeneratedPlan(await post("plan", trip), trip).success).toBe(
     true,
   );

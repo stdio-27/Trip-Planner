@@ -1,3 +1,4 @@
+import { priceAmount, verifiedPrice } from "../../../shared/prices.js";
 import { fareTiers } from "../../../shared/journeys.js";
 import { formatMoney, journeyLegCosts } from "../../lib/costs.js";
 
@@ -46,7 +47,13 @@ export function JourneyStep({
   function editFare(leg, value) {
     setChoice((current) => ({
       ...current,
-      edits: { ...current.edits, [leg.id + ":" + tier]: value },
+      edits: {
+        ...current.edits,
+        [leg.id + ":" + tier]:
+          value === "" || value === undefined
+            ? value
+            : verifiedPrice(Number(value), new Date().toISOString()),
+      },
     }));
   }
   return (
@@ -241,7 +248,15 @@ export function JourneyStep({
                                   min="0"
                                   max="1000000000"
                                   step="any"
-                                  value={edited ?? fare?.[tier] ?? ""}
+                                  value={
+                                    edited === ""
+                                      ? ""
+                                      : edited != null
+                                        ? priceAmount(edited)
+                                        : fare?.[tier] != null
+                                          ? priceAmount(fare[tier])
+                                          : ""
+                                  }
                                   onChange={(event) => {
                                     const value = event.target.value;
                                     if (

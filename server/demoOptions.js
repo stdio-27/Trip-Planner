@@ -1,3 +1,4 @@
+import { aiPrice } from "../shared/prices.js";
 export function demoOptions(trip) {
   const hub = (name) => ({ name, code: "", distanceKmToCity: 20 });
   return {
@@ -26,15 +27,19 @@ export function demoOptions(trip) {
     },
     destination: {
       city: trip.destination,
-      arrivalAirport: hub(trip.arrivalAirport || `${trip.destination} airport (assumed)`),
-      arrivalStation: hub(trip.arrivalStation || `${trip.destination} station (assumed)`),
+      arrivalAirport: hub(
+        trip.arrivalAirport || `${trip.destination} airport (assumed)`,
+      ),
+      arrivalStation: hub(
+        trip.arrivalStation || `${trip.destination} station (assumed)`,
+      ),
     },
     stayOptions: ["budget", "mid", "premium"].map((tier, i) => ({
       label: `${tier} stay`,
       tier,
       type: "hotel",
       area: "City center",
-      pricePerRoomPerNight: [1000, 3000, 8000][i],
+      pricePerRoomPerNight: aiPrice([1000, 3000, 8000][i]),
       notes: "Illustrative price per room per night.",
     })),
     localTransportOptions: [
@@ -44,7 +49,7 @@ export function demoOptions(trip) {
     ].map((label, i) => ({
       label,
       pricing: i ? "perGroup" : "perPerson",
-      pricePerDay: [100, 600, 1500][i],
+      pricePerDay: aiPrice([100, 600, 1500][i]),
       notes: "Illustrative daily local transport.",
     })),
     foodOptions: ["budget", "mid", "premium"].map((tier, i) => ({

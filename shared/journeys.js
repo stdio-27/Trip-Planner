@@ -2,6 +2,7 @@ import { originSchema, destinationSchema } from "./places.js";
 import { CURRENCIES } from "./choices.js";
 import { dateBounds } from "./schemas.js";
 import { z } from "zod";
+import { priceSchema } from "./prices.js";
 
 export const fareTiers = {
   basic: "Budget",
@@ -9,10 +10,14 @@ export const fareTiers = {
   premium: "Comfort",
 };
 export const modes = z.enum(["train", "flight", "bus", "cab"]);
+const farePrice = priceSchema.refine(
+  (price) => price.source === "user-verified" || price.amount > 0,
+  "AI fares must be positive",
+);
 export const fareSchema = z.object({
-  basic: z.number().finite().positive().max(1e9),
-  standard: z.number().finite().positive().max(1e9),
-  premium: z.number().finite().positive().max(1e9),
+  basic: farePrice,
+  standard: farePrice,
+  premium: farePrice,
   pricing: z.enum(["perPerson", "perVehicle"]),
   flags: z
     .array(z.enum(["unusually_high", "unusually_low"]))

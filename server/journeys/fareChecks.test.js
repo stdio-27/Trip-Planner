@@ -7,7 +7,7 @@ it.each([[2000,"unusually_high"],[1,"unusually_low"]])("flags the relative outli
  const fares={"1":fare(100),"2":fare(110),"3":fare(120),"4":fare(value)};
  const result=flagFares(fares,legs,"USD");
  expect(result["4"].flags).toContain(flag);
- expect(result["4"].basic).toBe(value);
+ expect(result["4"].basic.amount).toBe(value);
  expect(fares["4"].flags).toBeUndefined();
 });
 it("handles a single leg, currency-specific bounds and zero distance",()=>{

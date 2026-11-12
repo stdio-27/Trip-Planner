@@ -1,10 +1,12 @@
+import { priceAmount, selectedFare } from "../../shared/prices.js";
+export { priceConfidence } from "../../shared/prices.js";
 export function formatMoney(value, currency) {
   return new Intl.NumberFormat(undefined, {
     style: "currency",
     currency,
-  }).format(value);
+  }).format(typeof value === "object" ? priceAmount(value) : value);
 }
-/** @typedef {{stayOptions?: {pricePerRoomPerNight?:number}, localTransportOptions?: {pricePerDay?:number,pricing?:string}, foodOptions?: {dailyPerPerson?:number}}} CostSelections */
+/** @typedef {{stayOptions?: {pricePerRoomPerNight?:number|import("../../shared/prices.js").Price}, localTransportOptions?: {pricePerDay?:number|import("../../shared/prices.js").Price,pricing?:string}, foodOptions?: {dailyPerPerson?:number}}} CostSelections */
 /** @param {{selections?:CostSelections, travelers?:{adults:number,children:number},days?:number,rooms?:number,activitiesTotal?:number,contingencyOn?:boolean,journey?:Parameters<typeof journeyLegCosts>[0]}} args */
 export function computeCostBreakdown({
   selections = {},
@@ -22,9 +24,9 @@ export function computeCostBreakdown({
     f = selections.foodOptions || {};
   const travelLegs = journeyLegCosts(journey, people);
   const travel = travelLegs.reduce((sum, leg) => sum + leg.amount, 0);
-  const stay = (s.pricePerRoomPerNight || 0) * nights * rooms;
+  const stay = priceAmount(s.pricePerRoomPerNight) * nights * rooms;
   const local =
-    (l.pricePerDay || 0) * days * (l.pricing === "perGroup" ? 1 : people);
+    priceAmount(l.pricePerDay) * days * (l.pricing === "perGroup" ? 1 : people);
   const food = (f.dailyPerPerson || 0) * days * people;
   const activities = activitiesTotal * people,
     subtotal = travel + stay + local + food + activities;
@@ -60,9 +62,8 @@ export function presetSelections(options, preset = "Balanced", context = {}) {
             ? sorted[0]
             : preset === "Comfort"
               ? sorted.at(-1)
-              : list.find(
-                  (x) => x.tier === "mid",
-                ) || sorted[Math.floor(sorted.length / 2)];
+              : list.find((x) => x.tier === "mid") ||
+                sorted[Math.floor(sorted.length / 2)];
         return [key, item.id];
       }),
   );
@@ -74,8 +75,10 @@ export function journeyLegCosts(journey, people) {
   return route.legs.map((leg) => {
     const fare = fares?.[leg.id];
     const edit = edits?.[leg.id + ":" + tier];
-    const value = edit != null && edit !== "" ? Number(edit) : fare?.[tier];
-    const pricing = fare?.pricing ?? (leg.mode === "cab" ? "perVehicle" : "perPerson");
+    const price = selectedFare(fare, tier, edit);
+    const value = price?.amount;
+    const pricing =
+      fare?.pricing ?? (leg.mode === "cab" ? "perVehicle" : "perPerson");
     const units = pricing === "perVehicle" ? Math.ceil(people / 4) : people;
     const missing = !Number.isFinite(value) || value < 0;
     return {

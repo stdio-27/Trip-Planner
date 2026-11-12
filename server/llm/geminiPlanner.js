@@ -204,7 +204,7 @@ export function createGeminiPlanner({
             };
           }
           if (isOptions) {
-            const parsed = parseOptions(plan);
+            const parsed = parseOptions(plan, { aiGenerated: true });
             if (
               (!parsed.success ||
                 parsed.data.currency !== tripDetails.currency) &&

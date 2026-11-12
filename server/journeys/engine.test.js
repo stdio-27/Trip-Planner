@@ -149,7 +149,7 @@ it("normalizes tier order, ignores extra keys and rejects missing or nonfinite f
   const fare = { basic: 30, standard: 10, premium: 20, pricing: "perPerson" };
   expect(normalizeFares({ fares: { a: fare, ignored: "bad" } }, ["a"])).toEqual(
     {
-      a: { basic: 10, standard: 20, premium: 30, pricing: "perPerson" },
+      a: { basic: {amount:10,source:"ai-estimate"}, standard: {amount:20,source:"ai-estimate"}, premium: {amount:30,source:"ai-estimate"}, pricing: "perPerson" },
     },
   );
   expect(() => normalizeFares({ fares: { a: fare } }, ["a", "b"])).toThrow();

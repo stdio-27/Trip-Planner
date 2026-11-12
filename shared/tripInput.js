@@ -1,3 +1,4 @@
+import { priceSchema } from "./prices.js";
 import { requestSchema } from "./schemas.js";
 import { groups, priceFields } from "./optionsSchema.js";
 /** @param {unknown} body @param {string} [today] */
@@ -26,10 +27,12 @@ export function validateTripInput(body, today) {
       for (const field of priceFields[group]) {
         const amount = body["selections"]?.[group]?.[field];
         if (
-          typeof amount !== "number" ||
-          !Number.isFinite(amount) ||
-          amount < 0 ||
-          amount > 1e9
+          group !== "foodOptions"
+            ? !priceSchema.safeParse(amount).success
+            : typeof amount !== "number" ||
+              !Number.isFinite(amount) ||
+              amount < 0 ||
+              amount > 1e9
         )
           return {
             valid: false,
