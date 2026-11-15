@@ -26,7 +26,7 @@ Remove-Item Env:MOCK -ErrorAction SilentlyContinue
 npm start
 ```
 
-The example model is `gemini-flash-lite-latest`. Latest aliases can change behavior over time. Express warns when live generation has no key. Keep the key in the server environment and keep .env ignored.
+The example model is `gemini-flash-lite-latest`. Latest aliases can change behavior over time. Express fails at startup when a configured live provider has no key. Keep the key in the server environment and keep .env ignored.
 
 Vite defaults to port 5173 and proxies API requests to Express on 8787. Change PORT and VITE_DEV_PORT if needed, then restart both processes and reload the browser. Vite may choose another available port.
 
@@ -179,3 +179,17 @@ An entered amount from 0 to 1,000,000,000 becomes **Verified by you**, with a ti
 The cost panel counts selected journey legs at the selected tier, the selected stay when there are overnight nights, and selected local transport. Missing fares count as unverified. Unselected options, food, activities, additional travelers, and return-trip multipliers do not add to this count. A count of fully verified prices is not a guarantee that the entire budget is verified.
 
 Comparison uses public search pages for IRCTC, Google Flights, Skyscanner, redBus, Booking.com, Hotels.com, and Uber for cab legs. All are generic, without prefilled trip parameters or affiliate IDs: a documented public prefill contract has not been established for these implementations. There is no booking API integration, scraping, automatic price lookup, or live-price promise. Remote landing pages and availability were deliberately not tested. See [price comparison verification](docs/PRICE_COMPARE.md) and [data sources](docs/DATA_SOURCES.md).
+
+## Ordered LLM fallback
+
+Gemini remains the default (`LLM_PROVIDERS=gemini`). Set `LLM_PROVIDERS=groq,gemini` to try Groq first. Supported names: `gemini`, `groq`, `mistral`, `openrouter`, `cerebras`. Set each listed provider's `<NAME>_API_KEY` and `<NAME>_MODEL` in the server environment; Gemini retains its existing model default. Other models are deliberately explicit so configuration does not silently select a paid model. No new service or SDK is required; use your existing free-tier keys and model access. Account quotas and pricing remain provider controlled.
+
+Unknown names, missing keys or missing non-Gemini models fail startup. `MOCK` bypasses provider/key/model validation for keyless testing. Never put keys in `VITE_` variables. Health returns `{ ok, mode, providers }` with the configured order and no credentials or models. Answer logs contain only the provider name; credential failures emit a configuration warning.
+
+`LLM_PROVIDER_TIMEOUT_MS` defaults to 12000 (positive integer, maximum 28000). This bounds the whole provider attempt, including correction retries and response reading. Each call has a shared 28000 ms budget, leaving room within the client's 30-second timeout. Later providers receive only the remaining budget; with many slow providers some may not be reached. Timeout aborts upstream work.
+
+Fallback advances only on network failures, timeouts, HTTP 429/5xx and empty bodies. HTTP 401/403 warns and skips the provider. Other HTTP errors and invalid JSON/schema/day counts stop after the existing correction policy. JSON mode is requested, prompts say JSON only, and all output still passes strict validation. The same client handles plans, local options and fare estimates. Caller response shapes and sanitized Retry-After handling stay intact.
+
+`MOCK=llm-primary-down` exercises a failed first provider followed by a successful deterministic second provider; with one configured provider it adds a synthetic mock secondary. `MOCK=llm-all-down` exercises exhaustion. Existing demo/fault modes are retained. These new modes are reported as demo and need no keys.
+
+For isolated live comparison set one provider at a time, leave MOCK unset, and run `node scripts/compare-llm.mjs`. It repeats the six scenarios in [LIVE_RUNS](docs/LIVE_RUNS.md), including fourteen days, and saves `docs/LLM_COMPARISON.<provider>.md`. Optional scenario numbers (1–6) select a subset. Run sequentially to respect per-minute limits; wait for your account's quota reset before rerunning 429s. The report records each plan's upstream/app HTTP result, strict valid JSON fraction across attempts, day counts, internal retries and plan latency. The north-east scenario additionally exercises live options and fares; other scenarios use local options to isolate generation. See [comparison status](docs/LLM_COMPARISON.md) and [official API sources](docs/DATA_SOURCES.md).
