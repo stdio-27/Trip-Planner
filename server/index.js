@@ -1,9 +1,10 @@
 import "dotenv/config";
 import { createApp } from "./app.js";
 import { loadData } from "./data/index.js";
+import { readServerConfig } from "./config.js";
+const { port } = readServerConfig();
 loadData();
 const app = createApp();
-const port = Number(process.env.PORT) || 8787;
 const server = app.listen(port, () => {
   console.log(`Trip Planner API listening on http://localhost:${port}`);
 });

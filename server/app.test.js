@@ -57,7 +57,7 @@ it.each([true, [], {}, " "])(
     const generate = upstream(plan);
     for (const field of ["days", "budget"]) {
       const response = await request(
-        createApp({ apiKey: "test", fetch: generate, mockMode: "off" }),
+        createApp({ apiKey: "test", fetch: generate, mockMode: "" }),
         { ...trip, [field]: value },
       );
       expect(response.status).toBe(400);
@@ -75,7 +75,7 @@ it.each([
   },
 ])("rejects invalid model output with 502", async (value) => {
   const response = await request(
-    createApp({ apiKey: "test", fetch: upstream(value), mockMode: "off" }),
+    createApp({ apiKey: "test", fetch: upstream(value), mockMode: "" }),
     trip,
   );
   expect(response.status).toBe(502);
@@ -84,7 +84,7 @@ it.each([
 it("returns a validated itinerary and accepts the explicit empty response", async () => {
   for (const value of [plan, { ...plan, days: [], packingList: [] }]) {
     const response = await request(
-      createApp({ apiKey: "test", fetch: upstream(value), mockMode: "off" }),
+      createApp({ apiKey: "test", fetch: upstream(value), mockMode: "" }),
       trip,
     );
     expect(response.status).toBe(200);
@@ -95,7 +95,7 @@ it("bounds upstream response bytes", async () => {
   const response = await request(
     createApp({
       apiKey: "test",
-      mockMode: "off",
+      mockMode: "",
       fetch: async () => new Response("x".repeat(1_000_001)),
     }),
     trip,
@@ -124,7 +124,7 @@ it.each([
       const response = await request(
         createApp({
           apiKey: "private-key",
-          mockMode: "off",
+          mockMode: "",
           fetch: async () =>
             new Response("sensitive-provider-details", { status }),
         }),
@@ -164,7 +164,7 @@ it("corrects a wrong count once and includes the actual count in the prompt", as
     )
     .mockImplementationOnce(upstream(plan));
   const response = await request(
-    createApp({ mockMode: "off", apiKey: "test", fetch: generate }),
+    createApp({ mockMode: "", apiKey: "test", fetch: generate }),
     trip,
   );
   expect(response.status).toBe(200);
@@ -207,7 +207,7 @@ it("sends validated selected modes to the provider", async () => {
   );
   const generate = upstream(plan);
   const r = await request(
-    createApp({ mockMode: "off", apiKey: "test", fetch: generate }),
+    createApp({ mockMode: "", apiKey: "test", fetch: generate }),
     { ...trip, selections },
   );
   expect(r.status).toBe(200);
@@ -237,7 +237,7 @@ it.each([
   { destination: { ...pickedTrip.destination, stateCode: "999" } },
 ])("rejects invalid selected geography before generation", async change => {
   const fetch = vi.fn();
-  const response = await request(createApp({ mockMode: "off", fetch }), { ...pickedTrip, ...change });
+  const response = await request(createApp({ mockMode: "", apiKey: "test", fetch }), { ...pickedTrip, ...change });
   expect(response.status).toBe(400);
   expect(Object.keys((await response.json()).errors)).toContain(Object.keys(change)[0]);
   expect(fetch).not.toHaveBeenCalled();
@@ -288,7 +288,7 @@ it("retries only fare estimates using server-computed leg facts", async () => {
     const fares = Object.fromEntries(facts.legs.map(leg => [leg.id, { basic: 100, standard: 200, premium: 300, pricing: "perPerson" }]));
     return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify({ fares }) }] } }] });
   });
-  const response = await request(createApp({ mockMode: "off", apiKey: "test-only", fetch }), journeyInput, "journeys/fares");
+  const response = await request(createApp({ mockMode: "", apiKey: "test-only", fetch }), journeyInput, "journeys/fares");
   expect(response.status).toBe(200);
   const body = await response.json();
   expect(body.journeys).toBeUndefined();
@@ -306,7 +306,7 @@ it.each([1, 3, 7, 14])("uses authoritative journey times and preserves %s itiner
     ...plan, currency: "INR",
     days: Array.from({ length: days }, (_, index) => ({ ...plan.days[0], label: `Day ${index + 1}` })),
   });
-  const response = await request(createApp({ mockMode: "off", apiKey: "test", fetch: generate }), {
+  const response = await request(createApp({ mockMode: "", apiKey: "test", fetch: generate }), {
     ...pickedTrip, days, journey, departurePreference: "morning", returnPreference: "evening",
   });
   expect(response.status).toBe(200);
@@ -325,7 +325,7 @@ it("rejects a tampered journey, hubs or client fares before calling Gemini", asy
   const journey = { id: route.id, hubs: routeHubs(route), roundTrip: false, arrival: "morning", leaveBy: null };
   const fetch = vi.fn();
   for (const change of [{ id: "invalid" }, { hubs: ["INVALID"] }, { fares: { rail: 0 } }]) {
-    const response = await request(createApp({ mockMode: "off", fetch }), {
+    const response = await request(createApp({ mockMode: "", apiKey: "test", fetch }), {
       ...pickedTrip, journey: { ...journey, ...change },
     });
     expect(response.status).toBe(400);
@@ -366,14 +366,14 @@ it.each(["bad-json", "bad-shape", "empty", "fail"])(
 );
 
 it("forwards only a sanitized retry delay for upstream quota errors", async()=>{
- const response=await request(createApp({mockMode:"off",apiKey:"test",fetch:async()=>new Response("private upstream data",{status:429,headers:{"Retry-After":"7"}})}),trip);
+ const response=await request(createApp({mockMode:"",apiKey:"test",fetch:async()=>new Response("private upstream data",{status:429,headers:{"Retry-After":"7"}})}),trip);
  expect(response.status).toBe(429);
  expect(response.headers.get("Retry-After")).toBe("7");
  expect(JSON.stringify(await response.json())).not.toContain("private upstream data");
 });
 
-it.each([["demo","demo"],["off","live"],["fares-fail","demo"]])("health reports only safe mode metadata for %s",async(mockMode,mode)=>{
- const server=createApp({mockMode}).listen(0,"127.0.0.1");servers.push(server);
+it.each([["demo","demo"],["","live"],["fares-fail","demo"]])("health reports only safe mode metadata for %s",async(mockMode,mode)=>{
+ const server=createApp({mockMode,apiKey:"test",env:{}}).listen(0,"127.0.0.1");servers.push(server);
  await new Promise(resolve=>server.once("listening",resolve));
  const res=await fetch("http://127.0.0.1:"+server.address().port+"/api/health");
  expect(await res.json()).toEqual({ok:true,mode,providers:["gemini"]});

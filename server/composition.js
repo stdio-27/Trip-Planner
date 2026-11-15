@@ -75,10 +75,14 @@ export function composeJourneys({
 }
 
 export function composeApp(options = {}) {
-  const mockMode = options.mockMode ?? process.env.MOCK?.toLowerCase();
-  const mockStage = options.mockStage ?? process.env.MOCK_STAGE;
+  const env = options.env ?? process.env;
+  const mockMode = options.mockMode ?? env.MOCK;
+  const mockStage = options.mockStage ?? env.MOCK_STAGE;
+  if (mockStage !== undefined && mockStage !== "" && mockStage !== "plan") {
+    throw Error("MOCK_STAGE must be unset or plan.");
+  }
   const getData = options.getData ?? loadData;
-  const config = readLlmConfig(options.env ?? process.env, { mockMode, apiKey: options.apiKey });
+  const config = readLlmConfig(env, { mockMode, apiKey: options.apiKey });
   /** @type {Array<{name: string, generate: Function}>} */
   let clients = config.providers.map(provider => provider.name === "gemini"
     ? createGeminiPlanner({ ...provider, fetchImpl: options.fetch, timeoutMs: config.timeoutMs })

@@ -48,7 +48,7 @@ it("validates startup configuration without exposing invalid values", () => {
   expect(() => readLlmConfig({LLM_PROVIDERS:"secret-unknown"})).toThrow("Unknown LLM provider");
   expect(() => readLlmConfig({LLM_PROVIDERS:"groq"})).toThrow("GROQ_API_KEY");
   expect(() => readLlmConfig({LLM_PROVIDERS:"groq",GROQ_API_KEY:"secret"})).toThrow("GROQ_MODEL");
-  expect(() => readLlmConfig({MOCK:"demo",LLM_PROVIDERS:"unknown"})).not.toThrow();
+  expect(() => readLlmConfig({MOCK:"demo",LLM_PROVIDERS:"unknown"})).toThrow("Unknown LLM provider");
   expect(() => readLlmConfig({MOCK:"demo",LLM_PROVIDER_TIMEOUT_MS:"NaN"})).toThrow("LLM_PROVIDER_TIMEOUT_MS");
   expect(readLlmConfig({LLM_PROVIDERS:"groq,gemini",GROQ_API_KEY:"a",GROQ_MODEL:"model",GEMINI_API_KEY:"b"}).providers.map(p=>p.name)).toEqual(["groq","gemini"]);
 });

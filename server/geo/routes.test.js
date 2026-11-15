@@ -46,7 +46,7 @@ it("normalizes, filters and deduplicates provider matches with a shared query ca
   );
   const get = await serve(
     createApp({
-      mockMode: "off",
+      mockMode: "demo",
       geoProvider: createOpenMeteoProvider(upstream),
     }),
   );
@@ -111,7 +111,7 @@ it.each(["invalid-json", "invalid-shape", "500", "timeout"])(
     };
     const get = await serve(
       createApp({
-        mockMode: "off",
+        mockMode: "demo",
         geoProvider: createOpenMeteoProvider(upstream, 20),
       }),
     );
@@ -144,7 +144,7 @@ it.each([
 it("rejects invalid query strings, state codes and coordinates", async () => {
   const search = vi.fn();
   const get = await serve(
-    createApp({ mockMode: "off", geoProvider: { search } }),
+    createApp({ mockMode: "demo", geoProvider: { search } }),
   );
   for (const path of [
     "/geo/search?q=a",
@@ -165,7 +165,7 @@ it("rejects invalid query strings, state codes and coordinates", async () => {
 });
 
 it("serves bundled states, districts and ordered hub matches", async () => {
-  const get = await serve(createApp({ mockMode: "off" }));
+  const get = await serve(createApp({ mockMode: "demo" }));
   const { states } = await get("/api/geo/states").then((r) => r.json());
   expect(states).toContainEqual({ code: "18", name: "Assam" });
   expect(
@@ -200,7 +200,7 @@ it("serves bundled states, districts and ordered hub matches", async () => {
 });
 
 it("applies the shared lookup rate limit to places requests", async () => {
-  const get = await serve(createApp({ mockMode: "off" }));
+  const get = await serve(createApp({ mockMode: "demo" }));
   const responses = await Promise.all(
     Array.from({ length: 30 }, () => get("/api/geo/states")),
   );
