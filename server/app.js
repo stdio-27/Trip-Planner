@@ -12,6 +12,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const distPath = path.resolve(__dirname, "../dist");
 export function createApp(options = {}) {
   const app = express();
+  const frontendPath = options.distPath ?? distPath;
   if ((options.env ?? process.env).NODE_ENV === "production") {
     app.set("trust proxy", 1);
   }
@@ -25,13 +26,12 @@ export function createApp(options = {}) {
     providers = [],
   } = options.dependencies ?? composeApp(options);
   app.disable("x-powered-by");
-  app.use(
-    compression({
-      filter: (req, res) =>
-        !req.path.startsWith("/api/") && compression.filter(req, res),
-    }),
-  );
-  app.use(express.static(distPath));
+  // Apply one compression policy to both API and frontend responses.
+  app.use(compression());
+  app.use("/api", (_req, res, next) => {
+    res.setHeader("Cache-Control", "no-store");
+    next();
+  });
   app.get("/docs/DATA_SOURCES.md", (_req, res) => {
     res
       .type("text/markdown")
@@ -63,11 +63,23 @@ export function createApp(options = {}) {
     res.status(404).json({ error: "API route not found." });
   });
 
+  // Keep static files behind API routing, including API-shaped files in dist.
+  app.use(express.static(frontendPath, {
+    setHeaders(res, filePath) {
+      if (path.basename(filePath) === "index.html") {
+        res.setHeader("Cache-Control", "no-cache");
+      } else if (/[/\\]assets[/\\].+-[\w-]{8,}\.[\w]+$/.test(filePath)) {
+        res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+      }
+    },
+  }));
+
   // Non-/api GET requests fallback to index.html in production if dist exists
   app.use((req, res, next) => {
     if (req.method === "GET" && !req.path.startsWith("/api")) {
-      const indexPath = path.join(distPath, "index.html");
+      const indexPath = path.join(frontendPath, "index.html");
       if (fs.existsSync(indexPath)) {
+        res.setHeader("Cache-Control", "no-cache");
         res.sendFile(indexPath);
         return;
       }
