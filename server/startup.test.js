@@ -32,6 +32,7 @@ it("validates ports and NODE_ENV without exposing their values", () => {
 });
 it.each([
   [{ MOCK: "off" }, "MOCK must be unset"],
+  [{ MOCK: "demo", LLM_TOTAL_BUDGET_MS: "45000" }, "LLM_TOTAL_BUDGET_MS must be an integer"],
   [{ LLM_PROVIDERS: "unknown" }, "Unknown LLM provider"],
   [{}, "GEMINI_API_KEY is required"],
   [{ LLM_PROVIDERS: "groq", GROQ_API_KEY: "private-test-value" }, "GROQ_MODEL is required"],

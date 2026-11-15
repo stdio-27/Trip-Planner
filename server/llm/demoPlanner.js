@@ -1,6 +1,7 @@
 import { clockTime } from "../../shared/journeyTiming.js";
 import { demoOptions } from "../demoOptions.js";
 import { demoFareModes } from "../config.js";
+import { SLOW_MOCK_DELAY_MS } from "../../shared/timeBudgets.js";
 export function createDemoPlanner(mockMode, mockStage) {
   function delay(milliseconds) {
     return new Promise((resolve) => setTimeout(resolve, milliseconds));
@@ -93,7 +94,7 @@ export function createDemoPlanner(mockMode, mockStage) {
       ) {
         if (mockMode === "jitter" && mockStage !== "plan")
           await delay(Math.random() * 5000);
-        if (mockMode === "slow" && mockStage !== "plan") await delay(40000);
+        if (mockMode === "slow" && mockStage !== "plan") await delay(SLOW_MOCK_DELAY_MS);
         return {
           status: 200,
           body: demoOptions(tripDetails),
@@ -130,7 +131,7 @@ export function createDemoPlanner(mockMode, mockStage) {
         };
         return true;
       case "slow":
-        await delay(40_000);
+        await delay(SLOW_MOCK_DELAY_MS);
         return {
           status: 200,
           body: mockPlan(tripDetails),

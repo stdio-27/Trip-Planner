@@ -1,5 +1,7 @@
 # Deployment verification and handoff
 
+**Historical preparation snapshot:** the timing findings and 30-second browser deadline below predate the shared-budget fix. See the current [time-budget policy and measurements](DEPLOYMENT.md#duration-cold-starts-and-instance-state).
+
 15 November 2026. Branch: `deploy/render-vercel`. **Local preparation is complete; neither host has been deployed.** Runtime verification target is `a6f74ae`; the subsequent documentation commit does not change runtime code. The [deployment guide](DEPLOYMENT.md) contains official source citations and the exact manual checklist.
 
 ## Stages, commits and checks
@@ -70,3 +72,11 @@ Dataset import cost was 151–168 ms; load/gunzip/validation/index cost 414–51
 Follow the ordered [owner checklist](DEPLOYMENT.md#owners-next-checklist). Review commits, push the branch yourself when ready, create one Render service with the documented settings, and run hosted smoke plus a browser 14-day demo. Optionally repeat on Vercel using the reviewed branch, Other/dist/single function, Fluid and 60 seconds. Verify two real client IPs and cold starts. Only then enter live credentials yourself and measure the live browser flow. Replace URL placeholders and keep auto-deploy paused until you choose to enable it.
 
 No pushes, deployments, platform logins, provider calls with real keys, or token use occurred during preparation.
+
+## Shared time-budget fix — 15 November 2026
+
+This follow-up supersedes the earlier timing policy above. One shared aggregate AbortSignal and monotonic expiry checks cover provider attempts, correction retries and response-body reads. LLM_TOTAL_BUDGET_MS defaults to 40000, validates integer 1–44999, and is always below the 45000 ms plan/journeys browser deadline. Options keep a 30000 ms browser deadline and cap their effective server budget at 28000 ms. Lookup behavior and Cancel are preserved. MOCK=slow now waits 50000 ms. Vercel remains at 60000 ms, above every accepted server budget.
+
+Final local validation: **397 tests in 37 files passed on Node 24.22.0 and Node 26.13.1**; typecheck, production build, 21-check production smoke, offline platform-schema validation and raw nft tracing passed. The real-timer HTTP test exhausts three providers within a short aggregate budget; other tests cover aggregate expiry, shared signal identity, no later starts/late successes, second-provider success after a slow first, streaming cancellation, browser endpoint deadlines, Cancel and startup validation.
+
+Re-run `npm run measure:deployment`: the injected three-provider outage returned a sanitized 502 in **36.019 seconds**, below the 40-second server budget and 45-second browser deadline (previously 42.677 seconds). The intentional slow mock returned a 14-day result in **50.015 seconds** and still exceeds the browser deadline. Current measurements and the updated environment tables are in DEPLOYMENT.md; raw timings include the configured deadline metadata. Final nft trace: 540 files / 8,089,425 bytes, no missing datasets or warnings. No hosted deployment, real provider credentials, push or login was used. Event-loop/OS suspension cannot be preempted by JavaScript timers; late-result guards prevent further attempts or accepted success once execution resumes.

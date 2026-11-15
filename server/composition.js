@@ -96,7 +96,7 @@ export function composeApp(options = {}) {
         ? Promise.resolve({ ...unavailable(), failure: "retryable" })
         : success.generate(args[0], args[1]) }));
   }
-  const live = createFallbackClient(clients, { timeoutMs: config.timeoutMs });
+  const live = createFallbackClient(clients, { timeoutMs: config.timeoutMs, budgetMs: config.totalBudgetMs });
   const demo = createDemoPlanner(mockMode, mockStage);
   const planner = {
     generate: async (trip, isOptions) =>

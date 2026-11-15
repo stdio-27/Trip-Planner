@@ -19,6 +19,8 @@ services:
         value: gemini
       - key: LLM_PROVIDER_TIMEOUT_MS
         value: "12000"
+      - key: LLM_TOTAL_BUDGET_MS
+        value: "40000"
       - key: GEMINI_MODEL
         value: gemini-flash-lite-latest
       - key: GEMINI_API_KEY

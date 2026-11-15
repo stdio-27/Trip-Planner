@@ -2,6 +2,7 @@
 import fs from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { createApp } from "../server/app.js";
+import { browserDeadlineMs, DEFAULT_LLM_TOTAL_BUDGET_MS, SLOW_MOCK_DELAY_MS } from "../shared/timeBudgets.js";
 
 const env = { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot,
   NODE_ENV: "production", MOCK: "demo", DOTENV_CONFIG_PATH: "artifacts/no-env-file" };
@@ -40,6 +41,8 @@ for (const mode of ["demo", "demo", "demo", "slow", "injected-live-outage"]) {
   }
 }
 const report = { measuredAt: new Date().toISOString(), node: process.version, platform: process.platform,
+  totalBudgetMs: DEFAULT_LLM_TOTAL_BUDGET_MS, providerTimeoutMs: 12000,
+  browserPlanDeadlineMs: browserDeadlineMs("/api/plan"), slowMockDelayMs: SLOW_MOCK_DELAY_MS,
   cold, functionCold, requests, slowestMs: Math.max(...requests.map(row => row.ms)) };
 await fs.mkdir("artifacts/deployment-validation", { recursive: true });
 await fs.writeFile("artifacts/deployment-validation/timings.json", JSON.stringify(report, null, 2) + "\n");

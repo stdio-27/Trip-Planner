@@ -109,7 +109,7 @@ Set MOCK in .env or the shell and restart. Add `MOCK_STAGE=plan` to isolate gene
 | bad-json | Invalid JSON error after one browser retry |
 | options-empty / empty | Empty panel with Try again |
 | fail | Server error and Try again |
-| slow | Loading and Cancel, followed by a 30-second browser deadline |
+| slow | 50-second server delay; Loading and Cancel, then the 45-second plan/journeys browser deadline (options: 30 seconds) |
 | jitter | Loading with stale-response protection |
 | wrong-days | A wrong count triggers one corrective browser retry and an error |
 | 429 | Retry-After countdown, disabled action until it expires |
@@ -186,7 +186,7 @@ Gemini remains the default (`LLM_PROVIDERS=gemini`). Set `LLM_PROVIDERS=groq,gem
 
 Unknown names, missing keys or missing non-Gemini models fail startup. Only the allowlisted `MOCK` modes in `.env.example` bypass required keys/models for keyless testing; provider lists are always validated. Unset or empty `MOCK` selects live mode. `off` and typos fail startup. Never put keys in `VITE_` variables. Health returns `{ ok, mode, providers }` with the configured order and no credentials or models. Answer logs contain only the provider name; credential failures emit a configuration warning.
 
-`LLM_PROVIDER_TIMEOUT_MS` defaults to 12000 (positive integer, maximum 28000). This bounds the whole provider attempt, including correction retries and response reading. Each call has a shared 28000 ms budget, leaving room within the client's 30-second timeout. Later providers receive only the remaining budget; with many slow providers some may not be reached. Timeout aborts upstream work.
+`LLM_PROVIDER_TIMEOUT_MS` defaults to 12000 (positive integer, maximum 28000). `LLM_TOTAL_BUDGET_MS` defaults to 40000 and must be an integer from 1 to 44999, strictly below the 45-second browser deadline for `/api/plan` and `/api/journeys` (including structure/fares). One shared aggregate AbortSignal covers every provider; each whole attempt, including correction retries and body reading, gets the smaller of its configured timeout and the remaining budget. No later attempt or late success is accepted after expiry. Options retain their 30-second browser deadline and cap the effective server budget at 28000 ms. Lookups retain their existing behavior. Cancel still aborts the browser request. `MOCK=slow` waits 50 seconds so the browser timeout remains testable; ordinary demo remains fast. Vercel maxDuration stays 60 seconds, above every allowed server budget.
 
 Fallback advances only on network failures, timeouts, HTTP 429/5xx and empty bodies. HTTP 401/403 warns and skips the provider. Other HTTP errors and invalid JSON/schema/day counts stop after the existing correction policy. JSON mode is requested, prompts say JSON only, and all output still passes strict validation. The same client handles plans, local options and fare estimates. Caller response shapes and sanitized Retry-After handling stay intact.
 

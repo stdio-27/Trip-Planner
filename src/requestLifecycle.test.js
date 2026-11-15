@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useGenerate } from "./hooks/useGenerate.js";
+import { useGenerate, useApiCall } from "./hooks/useGenerate.js";
 
 const sampleValidPlan = {
   title: "Kyoto Adventure",
@@ -31,7 +31,7 @@ describe("useGenerate real hook lifecycle & edge cases", () => {
     vi.useRealTimers();
   });
 
-  it("times out at 30 seconds and shows friendly retry error", async () => {
+  it("times out at 45 seconds and shows friendly retry error", async () => {
     // Mock fetch that hangs until aborted
     global.fetch = vi.fn().mockImplementation((_url, options) => {
       return new Promise((resolve, reject) => {
@@ -51,13 +51,40 @@ describe("useGenerate real hook lifecycle & edge cases", () => {
 
     expect(result.current.status).toBe("loading");
 
-    // Advance timers by 30 seconds to trigger timeout
+    await act(async () => vi.advanceTimersByTime(44_999));
+    expect(result.current.status).toBe("loading");
+    // The final millisecond triggers the plan deadline.
     await act(async () => {
-      vi.advanceTimersByTime(30_000);
+      vi.advanceTimersByTime(1);
     });
 
     expect(result.current.status).toBe("error");
     expect(result.current.error).toBe("This is taking too long. Please try again.");
+  });
+
+  it.each(["/api/journeys", "/api/journeys/structure", "/api/journeys/fares"])("keeps %s alive until 45 seconds and preserves Cancel", async endpoint => {
+    let signal;
+    global.fetch = vi.fn((_url, init) => {
+      signal = init.signal;
+      return new Promise((_resolve, reject) => signal.addEventListener("abort", () => reject(new DOMException("Cancelled", "AbortError"))));
+    });
+    const { result } = renderHook(() => useApiCall(endpoint, value => ({ success: true, data: value })));
+    act(() => { void result.current.generate({}); });
+    await act(async () => vi.advanceTimersByTime(30_000));
+    expect(result.current.status).toBe("loading");
+    expect(signal.aborted).toBe(false);
+    await act(async () => result.current.cancel());
+    expect(signal.aborted).toBe(true);
+    expect(result.current.status).toBe("idle");
+    expect(result.current.error).toBeNull();
+    await act(async () => vi.advanceTimersByTime(20_000));
+    expect(result.current.error).toBeNull();
+    act(() => { void result.current.generate({}); });
+    await act(async () => vi.advanceTimersByTime(44_999));
+    expect(result.current.status).toBe("loading");
+    await act(async () => vi.advanceTimersByTime(1));
+    expect(result.current.status).toBe("error");
+    expect(result.current.error).toContain("taking too long");
   });
 
   it("cancel() aborts in-flight request, clears timer, and resets status to idle with no error", async () => {
@@ -86,9 +113,9 @@ describe("useGenerate real hook lifecycle & edge cases", () => {
     expect(result.current.status).toBe("idle");
     expect(result.current.error).toBeNull();
 
-    // Advancing past 30s should NOT trigger a timeout error because timer was cleared
+    // Advancing past 45s should NOT trigger a timeout error because timer was cleared
     await act(async () => {
-      vi.advanceTimersByTime(35_000);
+      vi.advanceTimersByTime(50_000);
     });
     expect(result.current.status).toBe("idle");
     expect(result.current.error).toBeNull();
@@ -229,7 +256,7 @@ describe("useGenerate real hook lifecycle & edge cases", () => {
 
     // Advancing timers should not throw state updates on unmounted component
     await act(async () => {
-      vi.advanceTimersByTime(35_000);
+      vi.advanceTimersByTime(50_000);
     });
   });
 });

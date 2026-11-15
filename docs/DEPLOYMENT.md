@@ -106,7 +106,8 @@ Manage values on **service > Environment > Add Environment Variable**, then save
 | `MOCK` | No | `demo`; delete/unset or empty for live |
 | `MOCK_STAGE` | No | Unset normally; only `plan` accepted if supplied |
 | `LLM_PROVIDERS` | No | `gemini` default; e.g. `groq,gemini` after configuring both |
-| `LLM_PROVIDER_TIMEOUT_MS` | No | `12000` default; integer 1–28000 |
+| `LLM_PROVIDER_TIMEOUT_MS` | No | `12000` default; integer 1–28000; capped to remaining aggregate budget |
+| `LLM_TOTAL_BUDGET_MS` | No | `40000` default; integer 1–44999, strictly below the plan/journeys 45000 ms browser deadline; options cap at 28000 |
 | `GEMINI_API_KEY` | **Yes** | Not needed in demo; required if Gemini selected live |
 | `GEMINI_MODEL` | No | `gemini-flash-lite-latest` default; choose an account-supported model |
 | `GROQ_API_KEY` | **Yes** | Required only if Groq selected live |
@@ -146,7 +147,8 @@ Set through **project > Settings > Environment Variables**, selecting Production
 | `MOCK` | No | `demo` initially; unset/empty for live |
 | `MOCK_STAGE` | No | Unset normally; only `plan` if supplied |
 | `LLM_PROVIDERS` | No | `gemini` default, or configured ordered provider list |
-| `LLM_PROVIDER_TIMEOUT_MS` | No | `12000` default; integer 1–28000 |
+| `LLM_PROVIDER_TIMEOUT_MS` | No | `12000` default; integer 1–28000; capped to remaining aggregate budget |
+| `LLM_TOTAL_BUDGET_MS` | No | `40000` default; integer 1–44999, strictly below the plan/journeys 45000 ms browser deadline; options cap at 28000 |
 | `GEMINI_API_KEY` | **Yes** | Required if Gemini selected live; absent in demo |
 | `GEMINI_MODEL` | No | `gemini-flash-lite-latest` default, or account-supported model |
 | `GROQ_API_KEY` | **Yes** | Required if Groq selected live |
@@ -169,7 +171,7 @@ The frontend is read from `dist`, not Express static middleware. Broad static no
 
 `functions.api/index.js.includeFiles` covers processed JSON, the gzip graph and `docs/DATA_SOURCES.md`, using the [includeFiles option](https://vercel.com/docs/project-configuration/vercel-json#functions). The API entry also contains explicit existence checks with literal module-relative URLs so **raw nft tracing** sees the shared loader's dynamic filenames without parsing data twice. `data/raw`, tests and frontend files are excluded from the function. No runtime download/build-data step is required.
 
-Run `npm run trace:vercel` offline after npm ci. It calls [nodeFileTrace](https://github.com/vercel/nft), writes the **entire raw file list** to `artifacts/deployment-validation/vercel-traced-files.txt`, and fails on any missing dataset. The verified trace had 538 files, 8,085,836 bytes, no warnings, and all ten required files:
+Run `npm run trace:vercel` offline after npm ci. It calls [nodeFileTrace](https://github.com/vercel/nft), writes the **entire raw file list** to `artifacts/deployment-validation/vercel-traced-files.txt`, and fails on any missing dataset. The verified trace had 540 files, approximately 8.1 MB, no warnings, and all ten required files:
 
 ```text
 server/data/airports.json
@@ -194,16 +196,22 @@ Keyless Windows/Node 24.22.0 measurements from `npm run measure:deployment`:
 
 | Measurement | Observed result |
 | --- | --- |
-| 14-day demo, three HTTP requests | 102.5 / 24.1 / 13.7 ms; all 200 with 14 days |
-| Slow 14-day mock | 40,015 ms; 200 with 14 days |
-| Injected three-provider outage, no real network | 42,677 ms; sanitized 502 |
-| Fresh dataset module import, five child processes | 151–168 ms |
-| Dataset parsing, gunzip, validation and indexes | 414–515 ms |
-| Dataset load RSS increase | approximately 116–117 MiB |
-| Fresh Vercel entry import | 988 ms; 1,093 ms including process launch |
-| Function process RSS after initialization | approximately 174 MiB |
+| 14-day demo, three HTTP requests | 91.9 / 22.6 / 13.9 ms; all 200 with 14 days |
+| Slow 14-day mock (intentional browser timeout) | 50015 ms; 200 with 14 days |
+| Injected three-provider outage, no real network | 36019 ms; sanitized 502, below 40000 ms budget |
+| Fresh dataset module import, five child processes | 117–299 ms |
+| Dataset parsing, gunzip, validation and indexes | 340–675 ms |
+| Dataset load RSS increase | approximately 107–117 MiB |
+| Fresh Vercel entry import | 811 ms; 919 ms including process launch |
+| Function process RSS after initialization | approximately 195 MiB |
 
-The slowest measured request plus local initialization fits **our 60-second setting** and Hobby's 300-second ceiling. These are local measurements, not hosted cold-start or live-provider latency guarantees. The outage sample exceeded the intended 28-second aggregate provider budget; timer deadlines can be delivered late, and the measurement does not establish why this sample was late. The existing browser aborts after 30 seconds: `MOCK=slow` deliberately exceeds it, and the observed delayed outage response would also miss it. No timeout, validation, dataset or limiter was weakened to make Vercel pass. Use ordinary `MOCK=demo` for deployment validation. Before claiming live reliability, measure your real provider/model and browser flow on the host. If delayed responses persist, the smallest follow-up is to reserve more margin within the existing browser deadline (reduce the server attempt/aggregate budgets in a separately tested change); increasing a hosting limit alone will not fix the browser timeout.
+The updated outage time is **36.019 seconds**, compared with 42.677 seconds before this fix. Three 12000 ms per-provider attempts finish before the 40000 ms aggregate deadline; 50000 ms slow-mock timing remains intentionally outside it.
+
+**Time-budget fix:** the previous 42.7-second outage sample exceeded the old intended 28-second budget. The shared aggregate deadline now uses one AbortSignal across all provider attempts, with monotonic time checks before starting attempts, retrying and accepting results. Per-attempt timeout is min(LLM_PROVIDER_TIMEOUT_MS, remaining aggregate time). The signal reaches fetch and response-body readers, including compatible providers; deadline cancellation interrupts stalled reads. Late results cannot become successes or trigger later work.
+
+`LLM_TOTAL_BUDGET_MS` defaults to **40000** and is validated as integer **1–44999**, strictly below the **45000 ms** browser deadline for `/api/plan`, `/api/journeys` and its structure/fares routes. Options retain their **30000 ms** browser deadline with effective provider budget min(configured total, **28000 ms**); lookups keep existing behavior. Cancel still aborts the active browser request and clears its deadline. `MOCK=slow` deliberately waits **50000 ms**, beyond either browser deadline; it is a fault simulation and intentionally bypasses live-provider budgeting. Ordinary demo remains fast.
+
+Vercel maxDuration remains **60 seconds**, exceeding even the largest accepted server budget (44.999 seconds); the 40-second default leaves 5 seconds before the plan/journeys browser deadline. These local measurements exclude hosted provisioning and do not certify live-provider performance. Like all JavaScript timer deadlines, cancellation cannot preempt synchronous event-loop blocking or OS suspension; elapsed-time guards reject late results once execution resumes. Hosted browser/live verification remains required.
 
 Datasets, geocoder caches and default rate-limit counters are **per process/instance**, reset on cold starts, and are not globally shared across scaled Vercel functions. Fluid may run concurrent requests in one instance, but not one global instance: [Fluid global state](https://vercel.com/docs/fluid-compute#isolation-boundaries-and-global-state) describes this. [express-rate-limit's MemoryStore documentation](https://express-rate-limit.mintlify.app/overview) explicitly explains multi-instance inconsistencies. Treat the limiter as per-instance abuse protection, not a global provider-quota guarantee. A shared external store would be the smallest architectural fix for a required global quota, outside this no-new-features task. **Recommend Render as primary** for simpler process/cache/IP behavior; use Vercel as a secondary personal demo unless its live timings and instance behavior meet your needs.
 
@@ -232,7 +240,7 @@ Render: save the Environment changes and deploy; also change Blueprint's MOCK/pr
 | Cold start delay / loading page | Render Free may take about a minute to resume; warm health before smoke. Vercel must import/parse datasets per cold instance; local ~1s initialization excludes platform provisioning. See [Render sleep](https://render.com/docs/free#spinning-down-on-idle) and measured results above. |
 | Missing dataset file | Confirm all ten processed files are in Git; do not run data:fetch on the host. Vercel must retain literal asset references plus includeFiles; run trace:vercel, inspect raw list and hosted bundle. See [includeFiles](https://vercel.com/docs/project-configuration/vercel-json#functions). |
 | `/api` 404 on Vercel | JSON `API route not found` means Express handled it; HTML/platform 404 suggests routing/root/function detection. Root must contain api/index.js and vercel.json. Confirm /api/health retains /api prefix, API rewrites precede SPA, and no named path query is injected. |
-| Vercel function timeout | Confirm Fluid enabled and function maxDuration=60; plan ceiling is 300 on Hobby+Fluid. Check provider logs and measured wall time. The browser still has a separate 30s deadline; raising only maxDuration cannot fix that. See [duration settings](https://vercel.com/docs/functions/configuring-functions/duration). |
+| Vercel function timeout | Confirm Fluid enabled and function maxDuration=60; plan ceiling is 300 on Hobby+Fluid. Check provider logs and measured wall time. The browser has a separate 45s plan/journeys deadline (options 30s). Keep LLM_TOTAL_BUDGET_MS below 45000; raising only maxDuration cannot fix a browser timeout. See [duration settings](https://vercel.com/docs/functions/configuring-functions/duration). |
 | Rate limit treats everyone as one IP | Ensure NODE_ENV=production; trust proxy is exactly 1. Verify actual forwarding topology; do not set trust proxy=true. Test two separate clients on host; multiple Vercel instances still have separate counters. |
 | Wrong Node version | Render NODE_VERSION overrides .nvmrc/engines; use 24.22.0. Vercel picks the highest matching supported major from engines and controls patches; verify logs rather than assuming 24.x. See the two Node-version references above. |
 | Startup rejects MOCK/off or provider list | Unset MOCK for live; use the exact allowlist for faults/demo. Supply all selected live keys/models, remove duplicates/empty entries; do not restore the old validation bypass. |

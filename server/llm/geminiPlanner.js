@@ -3,6 +3,7 @@ import { extractJson } from "../extractJson.js";
 import { buildTripPrompt, buildOptionsPrompt } from "../prompt.js";
 import { parseOptions } from "../../shared/optionsSchema.js";
 import { validateGeneratedPlan } from "../planSchema.js";
+import { abortable } from "./abortable.js";
 export function createGeminiPlanner({
   apiKey = undefined,
   getApiKey = () => apiKey,
@@ -17,6 +18,7 @@ export function createGeminiPlanner({
     generate: async function generate(tripDetails, isOptions, context = {}) {
       const apiKey = getApiKey();
       const signal = context.signal ?? AbortSignal.timeout(timeoutMs);
+      const checkDeadline = () => { context.checkDeadline?.(); signal.throwIfAborted(); };
       let retryAfter;
       if (!apiKey) {
         return {
@@ -98,9 +100,9 @@ export function createGeminiPlanner({
         };
         let returnedDays;
         for (let attempt = 0; attempt < 2; attempt += 1) {
-          signal.throwIfAborted();
+          checkDeadline();
           const send = request ?? ((url, init) => fetchImpl(url, init).catch(() => { throw Object.assign(new Error("Network failure"), { llmNetwork: true }); }));
-          const response = await send(url, {
+          const response = await abortable(send(url, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
@@ -138,7 +140,8 @@ export function createGeminiPlanner({
               },
             }),
             signal,
-          });
+          }, context), signal);
+          checkDeadline();
           if (!response.ok) {
             // Keep provider payloads and credentials out of browser errors and logs.
             console.error("LLM API rejected request", {
@@ -169,24 +172,34 @@ export function createGeminiPlanner({
           // Bound the upstream body before parsing or scanning model output.
           if (!response.body) return { status: 502, failure: "retryable", body: { error: "Trip plan generation failed." } };
           const reader = response.body.getReader();
+          const cancelReader = () => { void reader.cancel().catch(() => {}); };
+          signal.addEventListener("abort", cancelReader, { once: true });
           const chunks = [];
           let size = 0;
-          while (true) {
-            const { done, value } = await reader.read().catch(() => { throw Object.assign(new Error("Network read failure"), { llmNetwork: true }); });
-            if (done) break;
-            size += value.byteLength;
-            if (size > 1_000_000) {
-              await reader.cancel();
-              return {
-                status: 502,
-                body: {
-                  error: "Gemini response exceeded the size limit.",
-                },
-                retryAfter: retryAfter,
-              };
+          try {
+            while (true) {
+              checkDeadline();
+              const { done, value } = await abortable(reader.read(), signal).catch(error => {
+                checkDeadline();
+                throw Object.assign(new Error("Network read failure"), { llmNetwork: true });
+              });
+              checkDeadline();
+              if (done) break;
+              size += value.byteLength;
+              if (size > 1_000_000) {
+                await reader.cancel();
+                return {
+                  status: 502,
+                  body: {
+                    error: "Gemini response exceeded the size limit.",
+                  },
+                  retryAfter: retryAfter,
+                };
+              }
+              chunks.push(Buffer.from(value));
             }
-            chunks.push(Buffer.from(value));
-          }
+          } finally { signal.removeEventListener("abort", cancelReader); }
+          checkDeadline();
           const raw = Buffer.concat(chunks).toString("utf8");
           if (!raw.trim()) return { status: 502, failure: "retryable", body: { error: "Trip plan generation failed." } };
           const result = JSON.parse(raw);

@@ -2,6 +2,7 @@ import { retrySeconds, cooldownMessage } from "../../shared/retryAfter.js";
 import { useCooldown } from "./useCooldown.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { parsePlan } from "../schema.js";
+import { browserDeadlineMs } from "../../shared/timeBudgets.js";
 
 class InvalidPlanError extends Error {
   constructor(message) {
@@ -59,7 +60,7 @@ export function useApiCall(endpoint, parser) {
       const timer = setTimeout(() => {
         timedOut = true;
         controller.abort();
-      }, 30_000);
+      }, browserDeadlineMs(endpoint));
       timeoutRef.current = timer;
 
       setStatus("loading");
