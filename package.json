@@ -20,7 +20,11 @@
     "data:check": "node scripts/build-data/check.js",
     "validate:render": "node scripts/validate-deployment.mjs",
     "validate:vercel": "node scripts/validate-deployment.mjs vercel",
-    "trace:vercel": "node scripts/trace-vercel.mjs"
+    "trace:vercel": "node scripts/trace-vercel.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "verify:production": "node scripts/verify-production.mjs",
+    "measure:deployment": "node scripts/measure-deployment.mjs",
+    "check:secrets": "node scripts/check-secrets.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
