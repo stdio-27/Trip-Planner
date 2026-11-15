@@ -59,3 +59,19 @@ No optional POI-key integration or POI-key environment read exists. Open-Meteo g
 No Stage B–E implementation or commits yet. Render Blueprint schema/settings, Vercel entry paths/rewrites, Hobby duration/Fluid limits, Linux SIGTERM, dataset cold-load timing, serverless traced files, exact final production entrypoint in a clean clone, hosted compression/cache/proxy behavior and actual deploys remain unverified. A secret pattern scan cannot certify that every possible secret is absent. No actual-host claims are made.
 
 **Gate: wait for the user's go before any fixes or deployment setup.**
+
+## Stage B–E local resolution (15 November 2026)
+
+The Stage A FAIL table above is preserved as a historical snapshot. The user authorized fixes with go and specified strict MOCK validation, normal npm ci acceptance, explicit cache/compression policies and a bounded shutdown. Existing LLM work was committed separately before the deployment branch was created. See [deployment verification](DEPLOY_VERIFICATION.md) for hashes and full-suite results and [manual deployment guide](DEPLOYMENT.md) for official platform citations.
+
+| Original check | Post-fix local result | Evidence |
+| --- | --- | --- |
+| 1 Production server | **PASS locally** | Server-only node server/index.js; explicit 0.0.0.0 + validated PORT; clean-clone build/start/smoke; production.test.js static/SPA/API/404 assertions; shutdown.test.js real HTTP drain, repeated signals and five-second bound. Actual Linux delivery of SIGTERM remains UNVERIFIED. |
+| 2 Proxy awareness | **PASS locally** | Production trust proxy=1, development false; tests exhaust one forwarded client while another remains allowed and reject earlier spoofed-hop separation. Actual platform forwarding topology remains UNVERIFIED. |
+| 3 Build | **PASS locally** | Final clean clone a6f74ae: npm ci --include=dev && npm run build; tracked lockfile; dependency-matched engines and .nvmrc=24.22.0. Node 24 and 26 tested. Normal npm ci is accepted per user; esbuild investigation explicitly waived. |
+| 4 Runtime data | **PASS locally** | All ten processed assets tracked; raw nft trace includes every JSON and gzip file, no warnings; Vercel-specific literal references and includeFiles added; raw data unnecessary. Hosted bundle remains UNVERIFIED. |
+| 5 Configuration | **PASS locally** | Exact MOCK allowlist (off/typos rejected); nonempty distinct known provider lists always validated; selected live keys/models required; NODE_ENV/PORT/MOCK_STAGE validation; startup process tests before listening; .env.example aligned. Key validity itself requires real provider calls. |
+| 6 Security and hygiene | **PASS for checked controls** | Known-pattern history/tree/dist scan; no findings. x-powered-by absent, HTML no-cache, hashed assets immutable, API no-store, consistent gzip negotiation tested. Error redaction, 10 KB body limit and rate limits tested; npm audit zero vulnerabilities including dev tools. Pattern scans cannot prove absence of every arbitrary secret format. |
+| 7 Behaviour | **PASS locally/simulated** | Health safe mode/provider names, keyless demo and 14-day output validated; provider outages/fallback covered by tests and timed injected outage. No live credentials used. Live latency/reliability, actual platform cold starts and browser deadline margin remain UNVERIFIED. |
+
+Prepared, not deployed. No platform login, tokens, push or deploy command was used. Render/Vercel manual actions are left to the owner. The exact remaining checklist and five fragile areas are in DEPLOYMENT.md and DEPLOY_VERIFICATION.md.

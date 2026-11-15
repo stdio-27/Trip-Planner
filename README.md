@@ -193,3 +193,14 @@ Fallback advances only on network failures, timeouts, HTTP 429/5xx and empty bod
 `MOCK=llm-primary-down` exercises a failed first provider followed by a successful deterministic second provider; with one configured provider it adds a synthetic mock secondary. `MOCK=llm-all-down` exercises exhaustion. Existing demo/fault modes are retained. These new modes are reported as demo and need no keys.
 
 For isolated live comparison set one provider at a time, leave MOCK unset, and run `node scripts/compare-llm.mjs`. It repeats the six scenarios in [LIVE_RUNS](docs/LIVE_RUNS.md), including fourteen days, and saves `docs/LLM_COMPARISON.<provider>.md`. Optional scenario numbers (1–6) select a subset. Run sequentially to respect per-minute limits; wait for your account's quota reset before rerunning 429s. The report records each plan's upstream/app HTTP result, strict valid JSON fraction across attempts, day counts, internal retries and plan latency. The north-east scenario additionally exercises live options and fares; other scenarios use local options to isolate generation. See [comparison status](docs/LLM_COMPARISON.md) and [official API sources](docs/DATA_SOURCES.md).
+
+## Deployment
+
+Render is the primary target; Vercel is the secondary static frontend + Express Function target. Follow the [manual deployment guide](docs/DEPLOYMENT.md) for the exact settings, environment tables, official documentation citations, demo/live switch, rollback and troubleshooting. See [readiness audit and resolutions](docs/DEPLOY_READINESS.md) and [verification/commit report](docs/DEPLOY_VERIFICATION.md).
+
+Build with `npm ci --include=dev && npm run build`; production starts with `npm run start:prod` (server only). Use Node 24.22.0 / Render `NODE_VERSION=24.22.0`. Initial hosted configuration is `NODE_ENV=production`, `MOCK=demo`; no provider keys are required. Live mode requires every selected provider's credentials/models. `MOCK=off` is invalid.
+
+- Primary URL: `https://<your-render-service>.onrender.com` — not deployed yet.
+- Secondary URL: `https://<your-vercel-project>.vercel.app` — not deployed yet.
+
+After deployment run `BASE_URL=<origin> npm run smoke` (PowerShell: `$env:BASE_URL='<origin>'; npm run smoke`). Local checks: `npm run verify:production`, `npm run validate:render`, `npm run validate:vercel`, `npm run trace:vercel`. Automatic deployment is disabled in both configurations. No credentials, push, login or deployment were used in preparing these files.
