@@ -19,6 +19,7 @@ export function createApp(options = {}) {
     places: placeDependencies,
     getJourneys,
     mode,
+    providers = [],
   } = options.dependencies ?? composeApp(options);
   app.disable("x-powered-by");
   app.use(
@@ -51,7 +52,7 @@ export function createApp(options = {}) {
     createPlanningRouter({ plan, planLimiter, noQuery, jsonBody }),
   );
   app.get("/api/health", otherApiLimiter, noQuery, (_req, res) => {
-    res.json({ ok: true, mode: mode });
+    res.json({ ok: true, mode: mode, providers });
   });
 
   // Unknown /api routes return 404 JSON

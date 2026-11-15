@@ -1,5 +1,7 @@
 export const demoFareModes = new Set([
   "demo",
+  "llm-primary-down",
+  "llm-all-down",
   "jitter",
   "slow",
   "bad-json",

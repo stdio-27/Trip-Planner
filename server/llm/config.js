@@ -1,0 +1,26 @@
+export const providerSpecs = {
+  groq: { baseUrl: "https://api.groq.com/openai/v1", tokenParameter: "max_completion_tokens" },
+  mistral: { baseUrl: "https://api.mistral.ai/v1", tokenParameter: "max_tokens" },
+  openrouter: { baseUrl: "https://openrouter.ai/api/v1", tokenParameter: "max_tokens" },
+  cerebras: { baseUrl: "https://api.cerebras.ai/v1", tokenParameter: "max_completion_tokens" },
+};
+
+export function readLlmConfig(env = process.env, { mockMode = env.MOCK, apiKey = undefined } = {}) {
+  const names = (env.LLM_PROVIDERS ?? "gemini").split(",").map(name => name.trim().toLowerCase());
+  const timeoutMs = Number(env.LLM_PROVIDER_TIMEOUT_MS ?? 12000);
+  if (!Number.isInteger(timeoutMs) || timeoutMs <= 0 || timeoutMs > 28000)
+    throw Error("LLM_PROVIDER_TIMEOUT_MS must be an integer from 1 to 28000.");
+  const providers = names.map(name => {
+    if (name !== "gemini" && !providerSpecs[name]) {
+      if (!mockMode) throw Error("Unknown LLM provider in LLM_PROVIDERS.");
+      return { name, apiKey: "", model: "" };
+    }
+    const prefix = name.toUpperCase();
+    const key = name === "gemini" ? apiKey ?? env.GEMINI_API_KEY : env[`${prefix}_API_KEY`];
+    if (!key?.trim() && !mockMode) throw Error(`${prefix}_API_KEY is required by LLM_PROVIDERS.`);
+    const model = env[`${prefix}_MODEL`] || (name === "gemini" ? "gemini-flash-lite-latest" : "");
+    if (!model && !mockMode) throw Error(`${prefix}_MODEL is required by LLM_PROVIDERS.`);
+    return { name, apiKey: key, model, ...providerSpecs[name] };
+  });
+  return { providers, timeoutMs };
+}

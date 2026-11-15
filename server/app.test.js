@@ -111,11 +111,11 @@ it("enforces the actual route rate limiter", async () => {
 });
 it.each([
   [400, "rejected the request", 502],
-  [401, "authentication failed", 502],
-  [403, "access denied", 502],
+  [401, "Trip plan generation failed", 502],
+  [403, "Trip plan generation failed", 502],
   [404, "unavailable", 502],
-  [429, "quota or rate limit", 429],
-  [503, "temporarily unavailable", 502],
+  [429, "Trip plan generation failed", 429],
+  [503, "Trip plan generation failed", 502],
 ])(
   "explains upstream HTTP %s without exposing provider details",
   async (status, message, expected) => {
@@ -376,5 +376,5 @@ it.each([["demo","demo"],["off","live"],["fares-fail","demo"]])("health reports 
  const server=createApp({mockMode}).listen(0,"127.0.0.1");servers.push(server);
  await new Promise(resolve=>server.once("listening",resolve));
  const res=await fetch("http://127.0.0.1:"+server.address().port+"/api/health");
- expect(await res.json()).toEqual({ok:true,mode});
+ expect(await res.json()).toEqual({ok:true,mode,providers:["gemini"]});
 });

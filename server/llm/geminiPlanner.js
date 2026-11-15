@@ -8,11 +8,15 @@ export function createGeminiPlanner({
   getApiKey = () => apiKey,
   model: geminiModel,
   fetchImpl = fetch,
+  timeoutMs = 12000,
+  name = "gemini",
+  request = undefined,
 }) {
   return {
-    generate: async function generate(tripDetails, isOptions) {
+    name,
+    generate: async function generate(tripDetails, isOptions, context = {}) {
       const apiKey = getApiKey();
-      const geminiTimeoutMs = 25000;
+      const signal = context.signal ?? AbortSignal.timeout(timeoutMs);
       let retryAfter;
       if (!apiKey) {
         return {
@@ -94,7 +98,9 @@ export function createGeminiPlanner({
         };
         let returnedDays;
         for (let attempt = 0; attempt < 2; attempt += 1) {
-          const response = await fetchImpl(url, {
+          signal.throwIfAborted();
+          const send = request ?? ((url, init) => fetchImpl(url, init).catch(() => { throw Object.assign(new Error("Network failure"), { llmNetwork: true }); }));
+          const response = await send(url, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
@@ -106,11 +112,14 @@ export function createGeminiPlanner({
                   parts: [
                     {
                       text:
-                        (isOptions
+                        (context.prompt ?? (isOptions
                           ? buildOptionsPrompt(tripDetails)
-                          : buildTripPrompt(tripDetails)) +
+                          : buildTripPrompt(tripDetails))) +
+                        "\nJSON only." +
                         (attempt
-                          ? isOptions
+                          ? context.prompt
+                            ? "\nCorrection: return the complete valid JSON object with every requested field."
+                            : isOptions
                             ? "\nCorrection: return the complete valid options object in the requested currency, with all three option groups."
                             : `\nCorrection: you returned ${returnedDays} days; return exactly ${tripDetails.days} day objects.`
                           : ""),
@@ -119,33 +128,34 @@ export function createGeminiPlanner({
                 },
               ],
               generationConfig: {
-                maxOutputTokens: 16384,
+                maxOutputTokens: context.maxTokens ?? 16384,
                 responseMimeType: "application/json",
-                ...(isOptions
+                ...(isOptions || context.prompt
                   ? {}
                   : {
                       responseSchema: planResponseSchema,
                     }),
               },
             }),
-            signal: AbortSignal.timeout(geminiTimeoutMs),
+            signal,
           });
           if (!response.ok) {
             // Keep provider payloads and credentials out of browser errors and logs.
-            console.error("Gemini API rejected request", {
+            console.error("LLM API rejected request", {
               status: response.status,
-              model: geminiModel,
+              provider: name,
             });
             const messages = {
               400: "Gemini rejected the request. Check the server API key and model configuration.",
               401: "Gemini authentication failed. Check GEMINI_API_KEY on the server.",
               403: "Gemini access denied. Check the API key permissions and project configuration.",
-              404: `Gemini model ${geminiModel} is unavailable. Update GEMINI_MODEL and restart the server.`,
+              404: "Configured LLM model is unavailable. Check the server model configuration.",
               429: "Gemini quota or rate limit reached. Check your Google AI quota and billing, then try again.",
             };
             if (response.status === 429)
               retryAfter = String(retrySeconds(response));
             return {
+              failure: [401, 403].includes(response.status) ? "configuration" : response.status === 429 || response.status >= 500 ? "retryable" : "terminal",
               status: response.status === 429 ? 429 : 502,
               body: {
                 error:
@@ -157,11 +167,12 @@ export function createGeminiPlanner({
           }
 
           // Bound the upstream body before parsing or scanning model output.
+          if (!response.body) return { status: 502, failure: "retryable", body: { error: "Trip plan generation failed." } };
           const reader = response.body.getReader();
           const chunks = [];
           let size = 0;
           while (true) {
-            const { done, value } = await reader.read();
+            const { done, value } = await reader.read().catch(() => { throw Object.assign(new Error("Network read failure"), { llmNetwork: true }); });
             if (done) break;
             size += value.byteLength;
             if (size > 1_000_000) {
@@ -176,7 +187,9 @@ export function createGeminiPlanner({
             }
             chunks.push(Buffer.from(value));
           }
-          const result = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+          const raw = Buffer.concat(chunks).toString("utf8");
+          if (!raw.trim()) return { status: 502, failure: "retryable", body: { error: "Trip plan generation failed." } };
+          const result = JSON.parse(raw);
           const generatedText = result.candidates?.[0]?.content?.parts
             ?.map((part) => part.text ?? "")
             .join("")
@@ -185,6 +198,7 @@ export function createGeminiPlanner({
             if (attempt === 0) continue;
             return {
               status: 502,
+              failure: "retryable",
               body: {
                 error: "Gemini returned an empty response.",
               },
@@ -202,6 +216,10 @@ export function createGeminiPlanner({
               },
               retryAfter: retryAfter,
             };
+          }
+          if (context.validate) {
+            try { return { status: 200, body: context.validate(plan) }; }
+            catch { if (attempt === 0) continue; return { status: 502, body: { error: "Trip plan generation failed." } }; }
           }
           if (isOptions) {
             const parsed = parseOptions(plan, { aiGenerated: true });
@@ -257,6 +275,7 @@ export function createGeminiPlanner({
       } catch (error) {
         if (error?.name === "TimeoutError" || error?.name === "AbortError") {
           return {
+            failure: "retryable",
             status: 504,
             body: {
               error: "Gemini API request timed out.",
@@ -266,9 +285,10 @@ export function createGeminiPlanner({
         }
         console.error(
           "Trip plan generation failed:",
-          error instanceof Error ? error.name : "UnknownError",
+          "Upstream request or response failure",
         );
         return {
+          failure: error?.llmNetwork ? "retryable" : "terminal",
           status: 502,
           body: {
             error: "Trip plan generation failed.",

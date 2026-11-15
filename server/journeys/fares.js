@@ -55,16 +55,8 @@ export async function estimateFares({
   legs,
   currency,
   date,
-  apiKey,
-  model,
-  fetchImpl = fetch,
+  client,
 }) {
-  if (!apiKey) throw Error("Missing fare provider credentials");
-  const url = new URL(
-    "https://generativelanguage.googleapis.com/v1beta/models/" +
-      encodeURIComponent(model) +
-      ":generateContent",
-  );
   const facts = legs.map(({ id, mode, distanceKm, durationMin, from, to }) => ({
     id,
     mode,
@@ -82,26 +74,8 @@ export async function estimateFares({
     JSON.stringify({ currency, date, legs: facts }),
     "</leg_facts>",
   ].join("\n");
-  const response = await fetchImpl(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: {
-        responseMimeType: "application/json",
-        maxOutputTokens: 4096,
-      },
-    }),
-    signal: AbortSignal.timeout(25000),
-  });
-  if (!response.ok) throw Error("Fare provider rejected request");
-  const body = await response.json();
-  const content =
-    body.candidates?.[0]?.content?.parts
-      ?.map((part) => part.text ?? "")
-      .join("") ?? "";
-  return parseFareText(
-    content,
-    legs.map((item) => item.id),
-  );
+  const result = await client.generate({}, false, { prompt, maxTokens: 4096,
+    validate: value => normalizeFares(value, legs.map(item => item.id)) });
+  if (result.status !== 200) throw Error("Fare provider unavailable");
+  return result.body;
 }
