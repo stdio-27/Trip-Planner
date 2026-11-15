@@ -12,6 +12,9 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const distPath = path.resolve(__dirname, "../dist");
 export function createApp(options = {}) {
   const app = express();
+  if ((options.env ?? process.env).NODE_ENV === "production") {
+    app.set("trust proxy", 1);
+  }
   const { planLimiter, lookupLimiter, otherApiLimiter, jsonBody, noQuery } =
     createMiddleware();
   const {
